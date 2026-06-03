@@ -10,19 +10,18 @@ import express from 'express';
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import jwt from 'jsonwebtoken';
-import { writeFile, unlink } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  DATA_DIR, MEDIA_DIR,
+  DATA_DIR, usingTurso,
   getBrands, upsertBrand, deleteBrand,
-  getLibrary, insertLibraryItem, getLibraryItem, deleteLibraryItem,
+  getLibrary, insertLibraryItem, deleteLibraryItem,
   getSettings, saveSettings,
   getUserById, getOrCreateGoogleUser,
   getPosts, getPost, upsertPost, deletePost,
   getConnections, setConnection,
-  getMedia, insertMedia, getMediaItem, deleteMedia,
+  getMedia, insertMedia, deleteMedia,
 } from './db.js';
 import { isValidNetwork, networkLabel, publishPost, hasRealCreds } from './social.js';
 import { callText, genImage, genLogos, keyStatus } from './ai.js';
@@ -43,6 +42,12 @@ const app = express();
 app.set('trust proxy', 1); // detrás del proxy HTTPS de Vercel/Nginx
 // Imágenes de biblioteca pueden ser grandes (data URLs ~1MB): subimos el límite.
 app.use(express.json({ limit: '25mb' }));
+
+// Pequeño wrapper para no repetir try/catch en cada ruta async.
+const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
+  console.error(req.method, req.path, '→', e.message);
+  res.status(500).json({ error: e.message || 'Error interno' });
+});
 
 // ── Autenticación (Google OAuth → cookie JWT) ────────────────────────────────
 // Stateless: la identidad va firmada en una cookie httpOnly, así funciona también
@@ -69,8 +74,8 @@ if (AUTH_ENABLED) {
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     callbackURL: '/auth/google/callback',
-  }, (accessToken, refreshToken, profile, done) => {
-    try { done(null, getOrCreateGoogleUser(profile)); }
+  }, async (accessToken, refreshToken, profile, done) => {
+    try { done(null, await getOrCreateGoogleUser(profile)); }
     catch (e) { done(e); }
   }));
 
@@ -89,11 +94,11 @@ function getCurrentUser(req) {
 }
 
 // Quién soy (lo usa el frontend para decidir si mostrar la pantalla de login).
-app.get('/api/me', (req, res) => {
-  if (!AUTH_ENABLED) return res.json({ authEnabled: false, user: getUserById(LOCAL_USER_ID) });
+app.get('/api/me', wrap(async (req, res) => {
+  if (!AUTH_ENABLED) return res.json({ authEnabled: false, user: await getUserById(LOCAL_USER_ID) });
   const u = readUser(req);
   res.json({ authEnabled: true, user: u ? { name: u.name, email: u.email } : null });
-});
+}));
 
 // Protege el resto de /api/* cuando el login está activo.
 app.use('/api', (req, res, next) => {
@@ -101,23 +106,14 @@ app.use('/api', (req, res, next) => {
   res.status(401).json({ error: 'No autenticado' });
 });
 
-// Pequeño wrapper para no repetir try/catch en cada ruta async.
-const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
-  console.error(req.method, req.path, '→', e.message);
-  res.status(500).json({ error: e.message || 'Error interno' });
-});
-
 // ── Estado completo (carga inicial del frontend) ─────────────────────────────
 app.get('/api/state', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
-  res.json({
-    brands: getBrands(userId),
-    library: getLibrary(userId),
-    settings: getSettings(userId),
-    posts: getPosts(userId),
-    connections: getConnections(userId),
-    media: getMedia(userId),
-  });
+  const [brands, library, settings, posts, connections, media] = await Promise.all([
+    getBrands(userId), getLibrary(userId), getSettings(userId),
+    getPosts(userId), getConnections(userId), getMedia(userId),
+  ]);
+  res.json({ brands, library, settings, posts, connections, media });
 }));
 
 // ── Marcas ───────────────────────────────────────────────────────────────────
@@ -125,42 +121,26 @@ app.put('/api/brands/:id', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
   const brand = req.body || {};
   brand.id = req.params.id; // la URL manda
-  upsertBrand(userId, brand);
+  await upsertBrand(userId, brand);
   res.json({ ok: true });
 }));
 
 app.delete('/api/brands/:id', wrap(async (req, res) => {
-  deleteBrand(getCurrentUser(req), req.params.id);
+  await deleteBrand(getCurrentUser(req), req.params.id);
   res.json({ ok: true });
 }));
 
 // ── Biblioteca ───────────────────────────────────────────────────────────────
-// Recibe el item con la imagen como data URL; la imagen se guarda como fichero
-// en data/media y en la BD solo queda la ruta → BD ligera y eficiente.
+// La imagen llega como data URL y se guarda tal cual en la BD (persiste siempre).
 app.post('/api/library', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
   const item = req.body || {};
   if (!item.id) item.id = 'l' + Date.now();
-  let imagePath = null;
-  if (typeof item.image === 'string' && item.image.startsWith('data:')) {
-    const m = item.image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
-    if (m) {
-      const ext = (m[1].split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-      imagePath = `${item.id}.${ext}`;
-      await writeFile(join(MEDIA_DIR, imagePath), Buffer.from(m[2], 'base64'));
-    }
-  }
-  const saved = insertLibraryItem(userId, item, imagePath);
-  res.json(saved);
+  res.json(await insertLibraryItem(userId, item));
 }));
 
 app.delete('/api/library/:id', wrap(async (req, res) => {
-  const userId = getCurrentUser(req);
-  const row = getLibraryItem(userId, req.params.id);
-  if (row?.image_path) {
-    await unlink(join(MEDIA_DIR, row.image_path)).catch(() => {}); // ignorar si ya no está
-  }
-  deleteLibraryItem(userId, req.params.id);
+  await deleteLibraryItem(getCurrentUser(req), req.params.id);
   res.json({ ok: true });
 }));
 
@@ -169,34 +149,17 @@ app.post('/api/media', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
   const item = req.body || {};
   if (!item.id) item.id = 'm' + Date.now();
-  let imagePath = null;
-  if (typeof item.image === 'string' && item.image.startsWith('data:')) {
-    const m = item.image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/s);
-    if (m) {
-      const ext = (m[1].split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-      imagePath = `${item.id}.${ext}`;
-      await writeFile(join(MEDIA_DIR, imagePath), Buffer.from(m[2], 'base64'));
-    }
-  } else if (typeof item.image === 'string' && item.image.startsWith('/media/')) {
-    imagePath = item.image.replace('/media/', ''); // ya es un fichero servido (p.ej. desde biblioteca)
-  }
-  res.json(insertMedia(userId, item, imagePath));
+  res.json(await insertMedia(userId, item));
 }));
 
 app.delete('/api/media/:id', wrap(async (req, res) => {
-  const userId = getCurrentUser(req);
-  const row = getMediaItem(userId, req.params.id);
-  // borrar el fichero solo si no lo comparte otro registro (biblioteca usa el mismo dir)
-  if (row?.image_path && row.image_path.startsWith(req.params.id)) {
-    await unlink(join(MEDIA_DIR, row.image_path)).catch(() => {});
-  }
-  deleteMedia(userId, req.params.id);
+  await deleteMedia(getCurrentUser(req), req.params.id);
   res.json({ ok: true });
 }));
 
 // ── Ajustes (solo proveedor/modelo; las claves viven en el .env) ─────────────
 app.put('/api/settings', wrap(async (req, res) => {
-  res.json(saveSettings(getCurrentUser(req), req.body || {}));
+  res.json(await saveSettings(getCurrentUser(req), req.body || {}));
 }));
 
 // ── Proxy de IA ──────────────────────────────────────────────────────────────
@@ -221,36 +184,36 @@ app.post('/api/posts', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
   const p = req.body || {};
   if (!p.id) p.id = 'post' + Date.now();
-  res.json(upsertPost(userId, p));
+  res.json(await upsertPost(userId, p));
 }));
 
 app.put('/api/posts/:id', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
   const p = req.body || {}; p.id = req.params.id;
-  res.json(upsertPost(userId, p));
+  res.json(await upsertPost(userId, p));
 }));
 
 app.delete('/api/posts/:id', wrap(async (req, res) => {
-  deletePost(getCurrentUser(req), req.params.id);
+  await deletePost(getCurrentUser(req), req.params.id);
   res.json({ ok: true });
 }));
 
 app.post('/api/posts/:id/publish', wrap(async (req, res) => {
   const userId = getCurrentUser(req);
-  const post = getPost(userId, req.params.id);
+  const post = await getPost(userId, req.params.id);
   if (!post) return res.status(404).json({ error: 'Publicación no encontrada' });
   if (!post.targets.length) return res.status(400).json({ error: 'Elige al menos una red de destino' });
-  const connections = getConnections(userId);
+  const connections = await getConnections(userId);
   const { results, anyOk } = await publishPost(post, connections);
   post.results = results;
   post.status = anyOk ? 'published' : post.status;
   post.publishedAt = anyOk ? new Date().toISOString() : post.publishedAt;
-  res.json(upsertPost(userId, post));
+  res.json(await upsertPost(userId, post));
 }));
 
 // ── Conexiones a redes sociales ──────────────────────────────────────────────
 app.get('/api/connections', wrap(async (req, res) => {
-  res.json(getConnections(getCurrentUser(req)));
+  res.json(await getConnections(getCurrentUser(req)));
 }));
 
 // Conectar/desconectar. Hoy en modo "simulado" (sin OAuth real). Cuando se monte
@@ -260,7 +223,7 @@ app.post('/api/connections/:network', wrap(async (req, res) => {
   const network = req.params.network;
   if (!isValidNetwork(network)) return res.status(400).json({ error: 'Red no soportada' });
   const { connected, account } = req.body || {};
-  const result = setConnection(userId, network, {
+  const result = await setConnection(userId, network, {
     connected: !!connected,
     account: account || (connected ? '@demo-' + network : ''),
     mode: hasRealCreds(network) ? 'real' : 'simulado',
@@ -269,7 +232,6 @@ app.post('/api/connections/:network', wrap(async (req, res) => {
 }));
 
 // ── Estáticos ────────────────────────────────────────────────────────────────
-app.use('/media', express.static(MEDIA_DIR));
 app.use(express.static(PUBLIC_DIR));
 
 // En local/VPS arrancamos el servidor. En Vercel (serverless) NO se hace listen:
@@ -278,7 +240,7 @@ if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     const ks = keyStatus();
     console.log(`\n  CreatifAI Studio  →  http://localhost:${PORT}`);
-    console.log(`  Datos:  ${join(DATA_DIR, 'brandforge.db')}`);
+    console.log(`  Datos:  ${usingTurso ? 'Turso (nube) ✓' : join(DATA_DIR, 'creatifai.db')}`);
     console.log(`  Login Google:  ${AUTH_ENABLED ? 'ACTIVO ✓ (cookie JWT)' : 'desactivado (modo local sin login)'}`);
     console.log(`  Claves IA:  Gemini ${ks.gemini ? '✓' : '✗'}  ·  OpenAI ${ks.openai ? '✓' : '✗'}  ·  Anthropic ${ks.anthropic ? '✓' : '✗'}`);
     if (!ks.gemini && !ks.openai && !ks.anthropic)

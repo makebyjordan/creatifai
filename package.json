@@ -12,6 +12,7 @@
     "dev": "node --env-file=.env --watch server/index.js"
   },
   "dependencies": {
+    "@libsql/client": "^0.17.3",
     "express": "^4.21.2",
     "express-session": "^1.19.0",
     "jsonwebtoken": "^9.0.3",
