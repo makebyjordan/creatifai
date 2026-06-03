@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BrandForge AI Studio</title>
+
+<!-- Tailwind (Play CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Alpine.js -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.13.10/cdn.min.js"></script>
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Spline+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:    '#1C1B36',
+          ink2:   '#252449',
+          ink3:   '#2D2C55',
+          line:   '#3C3B66',
+          ember:  '#35D0C4',
+          ember2: '#7CEBE0',
+          gold:   '#F5C84B',
+          cream:  '#ECEBFA',
+          muted:  '#9695C6',
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'serif'],
+          body:    ['"Spline Sans"', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  :root { color-scheme: dark; }
+  html, body { background: #8B88E6; }
+  body { font-family: "Spline Sans", sans-serif; }
+  .font-display { font-family: "Bricolage Grotesque", serif; }
+
+  /* Fondo lavanda (referencia) con blooms suaves */
+  .bg-aurora {
+    background:
+      radial-gradient(1100px 600px at 18% -12%, #A6A3F0, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #7E7BD8, transparent 55%),
+      linear-gradient(160deg, #9C99EC, #7A77D4);
+  }
+  /* Panel flotante (la "tarjeta" oscura sobre el lavanda) */
+  .app-shell {
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(53,208,196,.10), transparent 55%),
+      #1C1B36;
+    box-shadow: 0 40px 80px -30px rgba(20,18,50,.7), 0 2px 0 rgba(255,255,255,.04) inset;
+  }
+  .card {
+    background: linear-gradient(180deg, #2A2950, #242347);
+    border: 1px solid rgba(255,255,255,.06);
+    box-shadow: 0 14px 32px -20px rgba(0,0,0,.65);
+  }
+  .btn-ember {
+    background: linear-gradient(180deg,#46DCD0,#22B7AC);
+    box-shadow: 0 8px 24px -8px rgba(53,208,196,.55), inset 0 1px 0 rgba(255,255,255,.3);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .btn-ember:hover { transform: translateY(-1px); filter:brightness(1.05); box-shadow:0 12px 30px -8px rgba(53,208,196,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn-ghost { border:1px solid #3C3B66; transition: all .15s ease; }
+  .btn-ghost:hover { border-color:#35D0C4; color:#7CEBE0; }
+  .nav-item { transition: all .14s ease; border-radius:14px; margin:3px 12px; }
+  .nav-item:hover { background:#2D2C55; color:#ECEBFA; }
+  .nav-item.active { background: linear-gradient(90deg, rgba(53,208,196,.22), rgba(53,208,196,.05)); color:#7CEBE0; box-shadow: inset 0 0 0 1px rgba(53,208,196,.4); }
+
+  /* Tarjetas de estadística con gradiente 3D (referencia) */
+  .stat { border-radius: 22px; color:#fff; box-shadow: 0 18px 40px -18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25); position:relative; overflow:hidden; }
+  .stat::after { content:""; position:absolute; right:-30px; top:-30px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.16); filter:blur(6px); }
+  .stat-magenta { background: linear-gradient(135deg,#E94FA1,#B23CD0); }
+  .stat-blue    { background: linear-gradient(135deg,#5BA0F2,#4361EE); }
+  .stat-orange  { background: linear-gradient(135deg,#FFB14D,#FF7A45); }
+
+  .fade-up { animation: fadeUp .5s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(10px) } to { opacity:1; transform:none } }
+  .spin { animation: sp 1s linear infinite; } @keyframes sp { to { transform: rotate(360deg) } }
+  ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:#3C3B66;border-radius:8px} ::-webkit-scrollbar-track{background:transparent}
+  textarea, input, select { color-scheme: dark; }
+  [x-cloak]{ display:none !important; }
+  .chip { transition: all .12s ease; }
+</style>
+</head>
+
+<body class="bg-aurora text-cream min-h-screen antialiased p-0 lg:p-6">
+<div x-data="app()" x-init="init()" x-cloak class="app-shell relative z-10 flex w-full max-w-[1440px] mx-auto rounded-none lg:rounded-[28px] overflow-hidden min-h-screen lg:min-h-[calc(100vh-3rem)]">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="w-64 shrink-0 border-r border-line bg-ink2/50 backdrop-blur flex-col hidden md:flex">
+    <div class="px-5 py-5 border-b border-line flex items-center gap-3">
+      <div class="h-9 w-9 rounded-xl btn-ember grid place-items-center font-display font-bold text-ink text-lg">B</div>
+      <div>
+        <div class="font-display font-bold leading-none text-[17px]">BrandForge</div>
+        <div class="text-[11px] text-muted tracking-wide">AI STUDIO</div>
+      </div>
+    </div>
+
+    <nav class="flex-1 py-3 text-sm">
+      <template x-for="item in nav" :key="item.id">
+        <button @click="view=item.id"
+          class="nav-item w-full text-left px-5 py-2.5 flex items-center gap-3 text-muted"
+          :class="view===item.id && 'active'">
+          <span x-html="item.icon" class="opacity-90"></span>
+          <span x-text="item.label"></span>
+        </button>
+      </template>
+    </nav>
+
+    <div class="p-4 border-t border-line">
+      <div class="text-[11px] text-muted mb-1">Marca activa</div>
+      <select x-model="activeBrandId" @change="onBrandSwitch()"
+        class="w-full bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember">
+        <option value="" disabled>— sin marca —</option>
+        <template x-for="b in brands" :key="b.id"><option :value="b.id" x-text="b.name"></option></template>
+      </select>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="flex-1 min-w-0 flex flex-col">
+
+    <!-- topbar (mobile nav + status) -->
+    <header class="border-b border-line bg-ink2/40 backdrop-blur px-5 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <select x-model="view" class="md:hidden bg-ink3 border border-line rounded-lg px-2 py-1.5 text-sm">
+          <template x-for="item in nav" :key="item.id"><option :value="item.id" x-text="item.label"></option></template>
+        </select>
+        <h1 class="font-display font-semibold text-lg md:text-xl truncate" x-text="navLabel()"></h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full border border-line text-muted hidden sm:inline" x-text="activeBrand() ? activeBrand().name : 'Sin marca'"></span>
+        <span class="px-2.5 py-1 rounded-full border"
+          :class="textReady() ? 'border-ember/50 text-ember2' : 'border-red-500/40 text-red-400'"
+          x-text="textReady() ? ('IA: '+textProvider) : 'IA sin clave'"></span>
+        <span class="px-2.5 py-1 rounded-full border"
+          :class="imageProvider!=='none' ? 'border-ember/50 text-ember2' : 'border-line text-muted'"
+          x-text="imageProvider==='openai' ? 'IMG: OpenAI' : imageProvider==='gemini' ? 'IMG: Gemini' : 'Solo prompt'"></span>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-5 md:p-8 max-w-5xl w-full mx-auto">
+
+      <!-- ================= MARCAS ================= -->
+      <section x-show="view==='brands'" class="fade-up space-y-6">
+        <!-- tarjetas de estadística -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="stat stat-magenta p-5">
+            <div class="text-4xl font-display font-bold" x-text="brands.length"></div>
+            <div class="text-sm/5 opacity-90 mt-1">Marcas activas</div>
+            <div class="text-[11px] opacity-70 mt-2" x-text="brands.length ? 'Gestionando '+brands.length+' marca(s)' : 'Crea tu primera marca'"></div>
+          </div>
+          <div class="stat stat-blue p-5">
+            <div class="text-4xl font-display font-bold" x-text="library.filter(x=>x.type==='creative').length"></div>
+            <div class="text-sm/5 opacity-90 mt-1">Creatividades guardadas</div>
+            <div class="text-[11px] opacity-70 mt-2">En tu biblioteca</div>
+          </div>
+          <div class="stat stat-orange p-5">
+            <div class="text-4xl font-display font-bold" x-text="totalPlanned()"></div>
+            <div class="text-sm/5 opacity-90 mt-1">Ideas planificadas</div>
+            <div class="text-[11px] opacity-70 mt-2">En tus calendarios</div>
+          </div>
+        </div>
+
+        <div class="flex items-end justify-between flex-wrap gap-3">
+          <p class="text-muted text-sm max-w-lg">Crea una marca. <b class="text-cream">Existente</b>: sube logo + publicaciones para preservar el estilo. <b class="text-cream">Nueva</b>: solo el logo y generamos todo el marketing.</p>
+          <button @click="newBrandModal=true" class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm">+ Nueva marca</button>
+        </div>
+
+        <div x-show="brands.length===0" class="card rounded-2xl p-10 text-center text-muted">
+          Todavía no hay marcas. Crea la primera para empezar.
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <template x-for="b in brands" :key="b.id">
+            <div class="card rounded-2xl p-4 hover:border-ember/40 transition cursor-pointer"
+                 @click="activeBrandId=b.id; onBrandSwitch(); view='kit'">
+              <div class="flex items-center gap-3 mb-3">
+                <img :src="b.logo" class="h-12 w-12 rounded-lg object-contain bg-ink3 border border-line" x-show="b.logo">
+                <div class="h-12 w-12 rounded-lg bg-ink3 border border-line grid place-items-center text-muted" x-show="!b.logo">?</div>
+                <div class="min-w-0">
+                  <div class="font-display font-semibold truncate" x-text="b.name"></div>
+                  <div class="text-[11px] text-muted" x-text="b.type==='existing'?'Marca existente':'Marca nueva'"></div>
+                </div>
+              </div>
+              <div class="flex gap-1.5 mb-3">
+                <template x-for="c in (b.palette||[]).slice(0,6)" :key="c">
+                  <span class="h-5 flex-1 rounded" :style="`background:${c}`"></span>
+                </template>
+                <span x-show="!(b.palette||[]).length" class="text-[11px] text-muted">sin paleta aún</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-muted" x-text="(b.posts||[]).length + ' piezas'"></span>
+                <button @click.stop="deleteBrand(b.id)" class="text-muted hover:text-ember">eliminar</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ================= BRAND KIT ================= -->
+      <section x-show="view==='kit'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona o crea una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-6">
+            <div class="grid md:grid-cols-3 gap-5">
+              <div class="card rounded-2xl p-5">
+                <div class="text-xs text-muted mb-2">Logo</div>
+                <img :src="activeBrand().logo" x-show="activeBrand().logo" class="w-full aspect-square object-contain rounded-xl bg-ink3 border border-line p-3">
+                <div x-show="!activeBrand().logo" class="aspect-square rounded-xl bg-ink3 border border-line grid place-items-center text-muted text-sm">Sin logo</div>
+              </div>
+
+              <div class="card rounded-2xl p-5 md:col-span-2 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs text-muted">Paleta extraída</div>
+                  <button @click="extractPalette()" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Re-extraer del logo</button>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                  <template x-for="c in activeBrand().palette" :key="c">
+                    <div class="text-center">
+                      <span class="block h-12 w-12 rounded-lg border border-line" :style="`background:${c}`"></span>
+                      <span class="text-[10px] text-muted" x-text="c"></span>
+                    </div>
+                  </template>
+                  <span x-show="!activeBrand().palette.length" class="text-sm text-muted">Sube un logo y pulsa “Re-extraer”.</span>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label class="text-xs text-muted">Tono de voz</label>
+                    <input x-model="activeBrand().tone" @change="persist()" placeholder="cercano, experto, aspiracional…"
+                      class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember">
+                  </div>
+                  <div>
+                    <label class="text-xs text-muted">Estilo visual (keywords)</label>
+                    <input x-model="activeBrand().styleKeywords" @change="persist()" placeholder="minimalista, fondos claros, sombras suaves…"
+                      class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember">
+                  </div>
+                </div>
+
+                <button @click="analyzeBrand()" :disabled="loading.analyze || !activeBrand().logo"
+                  class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                  <span x-show="loading.analyze" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                  Analizar logo con IA → sugerir tono y estilo
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= ESTRATEGIA ================= -->
+      <section x-show="view==='strategy'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="card rounded-2xl p-5 space-y-3">
+              <label class="text-xs text-muted">Sector / qué ofrece la marca</label>
+              <textarea x-model="strategyInput" rows="2" placeholder="Ej: cafetería de especialidad en Madrid, público joven urbano, valores de sostenibilidad…"
+                class="w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember"></textarea>
+              <button @click="genStrategy()" :disabled="loading.strategy"
+                class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                <span x-show="loading.strategy" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                Generar estrategia + calendario
+              </button>
+            </div>
+
+            <!-- Estrategias guardadas -->
+            <template x-if="(activeBrand().strategies||[]).length">
+              <div class="card rounded-2xl p-5">
+                <div class="font-display font-semibold mb-3 text-ember2">Estrategias guardadas</div>
+                <div class="space-y-2">
+                  <template x-for="(s,i) in activeBrand().strategies" :key="s.id">
+                    <div class="flex items-center justify-between gap-3 bg-ink3 border border-line rounded-lg px-3 py-2">
+                      <div class="min-w-0">
+                        <div class="text-sm truncate" x-text="s.name"></div>
+                        <div class="text-[11px] text-muted" x-text="s.date"></div>
+                      </div>
+                      <div class="flex gap-1.5 shrink-0">
+                        <button @click="loadStrategy(s)" class="btn-ghost rounded-lg px-2.5 py-1 text-xs text-muted">Cargar</button>
+                        <button @click="planFromSaved(s)" class="btn-ghost rounded-lg px-2.5 py-1 text-xs text-muted">→ Calendario</button>
+                        <button @click="deleteSavedStrategy(i)" class="text-muted hover:text-ember text-xs px-1">✕</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <template x-if="strategy">
+              <div class="space-y-5 fade-up">
+                <div class="flex flex-wrap gap-2">
+                  <button @click="saveStrategy()" class="btn-ember text-ink font-semibold rounded-xl px-4 py-2 text-sm">Guardar estrategia</button>
+                  <button @click="addStrategyToPlanner()" class="btn-ghost rounded-xl px-4 py-2 text-sm text-muted">Añadir calendario al planificador →</button>
+                </div>
+                <div class="grid md:grid-cols-2 gap-5">
+                  <div class="card rounded-2xl p-5">
+                    <div class="font-display font-semibold mb-2 text-ember2">Posicionamiento</div>
+                    <p class="text-sm text-cream/90" x-text="strategy.positioning"></p>
+                  </div>
+                  <div class="card rounded-2xl p-5">
+                    <div class="font-display font-semibold mb-2 text-ember2">Buyer persona</div>
+                    <p class="text-sm text-cream/90" x-text="strategy.persona"></p>
+                  </div>
+                </div>
+                <div class="card rounded-2xl p-5">
+                  <div class="font-display font-semibold mb-3 text-ember2">Pilares de contenido</div>
+                  <div class="flex gap-2 flex-wrap">
+                    <template x-for="p in strategy.pillars" :key="p">
+                      <span class="chip px-3 py-1.5 rounded-full bg-ink3 border border-line text-sm" x-text="p"></span>
+                    </template>
+                  </div>
+                </div>
+                <div class="card rounded-2xl p-5">
+                  <div class="font-display font-semibold mb-3 text-ember2">Calendario sugerido</div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                      <thead class="text-muted text-xs border-b border-line">
+                        <tr><th class="text-left py-2 pr-3">Día</th><th class="text-left pr-3">Red</th><th class="text-left pr-3">Formato</th><th class="text-left">Idea</th></tr>
+                      </thead>
+                      <tbody>
+                        <template x-for="(r,i) in strategy.calendar" :key="i">
+                          <tr class="border-b border-line/60">
+                            <td class="py-2 pr-3 whitespace-nowrap text-muted" x-text="r.day"></td>
+                            <td class="pr-3 text-ember2" x-text="r.network"></td>
+                            <td class="pr-3 text-muted" x-text="r.format"></td>
+                            <td class="py-2" x-text="r.idea"></td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= CALENDARIO / PLANIFICADOR ================= -->
+      <section x-show="view==='planner'" class="fade-up space-y-5">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <p class="text-muted text-sm">Tu planificador de contenidos. Vuelca aquí los calendarios de tus estrategias y trabájalos: fecha, estado y genera el copy o la creatividad de cada idea.</p>
+              <div class="flex gap-2">
+                <button @click="exportPlanCSV()" :disabled="!(activeBrand().plan||[]).length" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted disabled:opacity-40">Exportar CSV</button>
+                <button @click="clearPlan()" :disabled="!(activeBrand().plan||[]).length" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted disabled:opacity-40">Vaciar</button>
+              </div>
+            </div>
+
+            <div x-show="!(activeBrand().plan||[]).length" class="card rounded-2xl p-10 text-center text-muted">
+              Vacío. Ve a <b class="text-cream">Estrategia</b>, genera una y pulsa “Añadir calendario al planificador”.
+            </div>
+
+            <div class="grid gap-3">
+              <template x-for="(p,i) in (activeBrand().plan||[])" :key="p.id">
+                <div class="card rounded-2xl p-4 fade-up"
+                     :class="p.status==='publicado' && 'opacity-60'">
+                  <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="flex items-center gap-2 shrink-0">
+                      <input type="date" x-model="p.date" @change="persist()"
+                        class="bg-ink3 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-ember">
+                      <select x-model="p.status" @change="persist()"
+                        class="bg-ink3 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-ember"
+                        :class="p.status==='publicado'?'text-ember2':p.status==='programado'?'text-gold':'text-muted'">
+                        <option value="pendiente">Pendiente</option>
+                        <option value="programado">Programado</option>
+                        <option value="publicado">Publicado</option>
+                      </select>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs"><span class="text-ember2" x-text="p.network"></span> <span class="text-muted" x-text="'· '+p.format"></span></div>
+                      <div class="text-sm" x-text="p.idea"></div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0 flex-wrap">
+                      <button @click="sendIdeaToCopy(p)" class="btn-ghost rounded-lg px-2.5 py-1.5 text-xs text-muted">→ Copy</button>
+                      <button @click="sendIdeaToCreative(p)" class="btn-ghost rounded-lg px-2.5 py-1.5 text-xs text-muted">→ Creatividad</button>
+                      <button @click="deletePlanItem(i)" class="text-muted hover:text-ember text-xs px-1.5">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= CALENDARIO VISUAL ================= -->
+      <section x-show="view==='calendar'" class="fade-up space-y-5">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <button @click="prevMonth()" class="btn-ghost rounded-lg w-9 h-9 grid place-items-center text-muted">‹</button>
+                <div class="font-display font-semibold text-lg min-w-[180px] text-center" x-text="monthLabel()"></div>
+                <button @click="nextMonth()" class="btn-ghost rounded-lg w-9 h-9 grid place-items-center text-muted">›</button>
+              </div>
+              <button @click="goToday()" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted">Hoy</button>
+            </div>
+
+            <!-- leyenda -->
+            <div class="flex gap-3 text-[11px] text-muted">
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-muted"></span>Pendiente</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-gold"></span>Programado</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-ember"></span>Publicado</span>
+            </div>
+
+            <div class="card rounded-2xl p-3 sm:p-4">
+              <div class="grid grid-cols-7 gap-1 mb-1 text-[11px] text-muted text-center">
+                <template x-for="d in ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']" :key="d"><div x-text="d"></div></template>
+              </div>
+              <div class="grid grid-cols-7 gap-1">
+                <template x-for="(cell,i) in calCells()" :key="i">
+                  <div class="min-h-[88px] rounded-lg border p-1.5 text-left"
+                       :class="cell ? (cell.isToday ? 'border-ember bg-ember/10' : 'border-line bg-ink3/40') : 'border-transparent'">
+                    <template x-if="cell">
+                      <div class="h-full flex flex-col">
+                        <div class="text-[11px] mb-1" :class="cell.isToday ? 'text-ember2 font-semibold' : 'text-muted'" x-text="cell.day"></div>
+                        <div class="flex-1 space-y-1 overflow-y-auto">
+                          <template x-for="(it,k) in cell.items" :key="k">
+                            <button @click="view='planner'"
+                              class="w-full text-left rounded px-1.5 py-1 text-[10px] leading-tight truncate"
+                              :class="it.status==='publicado' ? 'bg-ember/25 text-ember2' : it.status==='programado' ? 'bg-gold/20 text-gold' : 'bg-ink3 text-cream/80 border border-line'"
+                              :title="it.network+' · '+it.format+': '+it.idea"
+                              x-text="it.network+': '+it.idea"></button>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <!-- sin fecha -->
+            <template x-if="undatedItems().length">
+              <div class="card rounded-2xl p-4">
+                <div class="text-sm text-muted mb-2">Sin fecha asignada (ponles fecha en <b class="text-cream">CalendarioGest</b> para verlas en el calendario):</div>
+                <div class="flex flex-wrap gap-2">
+                  <template x-for="(it,k) in undatedItems()" :key="k">
+                    <button @click="view='planner'" class="chip rounded-full px-3 py-1.5 text-xs bg-ink3 border border-line text-cream/80" x-text="it.network+': '+it.idea"></button>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= CREATIVIDADES ================= -->
+      <section x-show="view==='create'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="card rounded-2xl p-5 space-y-4">
+              <div>
+                <label class="text-xs text-muted">Objetivo / concepto del fondo</label>
+                <input x-model="creativeInput" placeholder="Ej: lanzamiento del nuevo latte de temporada, tono otoñal"
+                  class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs text-muted">Titular en la imagen</label>
+                  <input x-model="headline" placeholder="Ej: Software a tu medida, sin límites"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">Subtítulo (opcional)</label>
+                  <input x-model="subtext" placeholder="Ej: Ágil, escalable y 100% adaptado"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">Botón CTA (opcional)</label>
+                  <input x-model="cta" placeholder="Ej: Solicita una demo"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">URL bajo el botón (opcional)</label>
+                  <input x-model="ctaUrl" placeholder="Ej: tudominio.com"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+              </div>
+              <div>
+                <label class="text-xs text-muted block mb-2">Formatos (elige uno o varios)</label>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  <template x-for="f in formatList" :key="f.key">
+                    <button @click="toggleFormat(f.key)"
+                      class="chip text-left rounded-xl px-3 py-2.5 border text-sm"
+                      :class="selectedFormats.includes(f.key) ? 'border-ember bg-ember/10 text-ember2' : 'border-line bg-ink3 text-cream/80'">
+                      <div class="font-medium" x-text="f.label"></div>
+                      <div class="text-[11px] text-muted" x-text="`${f.w}×${f.h}px · ${f.ratio}`"></div>
+                    </button>
+                  </template>
+                </div>
+              </div>
+              <button @click="genCreatives()" :disabled="loading.create || !selectedFormats.length"
+                class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                <span x-show="loading.create" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                <span x-text="imageProvider==='none' ? 'Generar creatividad (texto+CTA) + prompt' : 'Generar creatividad con imagen IA'"></span>
+              </button>
+              <p class="text-[11px] text-muted" x-show="imageProvider==='none'">El fondo se compone con los colores de tu marca. Para fondos con IA, elige proveedor de imágenes en Ajustes.</p>
+            </div>
+
+            <div class="space-y-4">
+              <template x-for="(c,i) in creatives" :key="i">
+                <div class="card rounded-2xl p-5 fade-up">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="font-display font-semibold text-ember2" x-text="c.formatLabel"></div>
+                    <span class="text-xs text-muted" x-text="c.size"></span>
+                  </div>
+                  <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <div class="text-xs text-muted mb-1">Prompt del fondo (pégalo en Midjourney / DALL·E)</div>
+                      <pre class="bg-ink3 border border-line rounded-lg p-3 text-[13px] whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto" x-text="c.prompt"></pre>
+                      <div class="flex gap-2 mt-2 flex-wrap">
+                        <button @click="copy(c.prompt)" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Copiar prompt</button>
+                        <button @click="saveCreative(c)" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Guardar creatividad</button>
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                      <template x-if="c.image">
+                        <img :src="c.image" class="w-full rounded-lg border border-line object-contain bg-ink3" :style="`aspect-ratio:${c.w}/${c.h}`">
+                      </template>
+                      <template x-if="!c.image && c.rendering">
+                        <div class="grid place-items-center text-muted text-sm rounded-lg border border-dashed border-line" :style="`aspect-ratio:${c.w}/${c.h}`">
+                          <span class="inline-flex items-center gap-2"><span class="h-4 w-4 border-2 border-muted/40 border-t-ember rounded-full spin"></span> Componiendo…</span>
+                        </div>
+                      </template>
+                      <template x-if="!c.image && !c.rendering">
+                        <div class="grid place-items-center text-center text-muted text-xs rounded-lg border border-dashed border-line p-4" :style="`aspect-ratio:${c.w}/${c.h}`" x-text="c.imgError || 'Sin previsualización'"></div>
+                      </template>
+                      <button x-show="c.image" @click="downloadImage(c)" class="btn-ember text-ink font-semibold rounded-lg px-3 py-2 text-xs">Descargar PNG</button>
+                      <p class="text-[11px] text-muted" x-show="c.imgError && c.image" x-text="'Aviso: '+c.imgError"></p>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= COPYS & HASHTAGS ================= -->
+      <section x-show="view==='copy'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="card rounded-2xl p-5 space-y-4">
+              <div class="grid sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="text-xs text-muted">Tema de la publicación</label>
+                  <input x-model="copyInput" placeholder="Ej: promoción 2x1 fines de semana de octubre"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">Red social</label>
+                  <select x-model="copyNetwork" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                    <template x-for="n in networks" :key="n.id"><option :value="n.label" x-text="n.label"></option></template>
+                  </select>
+                </div>
+              </div>
+              <button @click="genCopy()" :disabled="loading.copy"
+                class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                <span x-show="loading.copy" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                Generar copy + hashtags
+              </button>
+            </div>
+
+            <template x-if="copyResult">
+              <div class="card rounded-2xl p-5 fade-up space-y-4">
+                <div>
+                  <div class="text-xs text-muted mb-1" x-text="`Caption · ${copyNetwork}`"></div>
+                  <pre class="bg-ink3 border border-line rounded-lg p-3 text-sm whitespace-pre-wrap leading-relaxed" x-text="copyResult.caption"></pre>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-3">
+                  <template x-for="grp in [['Amplios','broad'],['Nicho','niche'],['Marca','brand']]" :key="grp[1]">
+                    <div>
+                      <div class="text-[11px] text-muted mb-1" x-text="grp[0]"></div>
+                      <div class="flex gap-1.5 flex-wrap">
+                        <template x-for="h in (copyResult.hashtags[grp[1]]||[])" :key="h">
+                          <span class="text-[12px] px-2 py-0.5 rounded bg-ink3 border border-line text-ember2" x-text="h"></span>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="copy(copyResult.caption + '\n\n' + allHashtags())" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Copiar todo</button>
+                  <button @click="saveToLibrary({type:'copy', network:copyNetwork, caption:copyResult.caption, hashtags:allHashtags()})" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Guardar en biblioteca</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= BIBLIOTECA ================= -->
+      <section x-show="view==='library'" class="fade-up space-y-5">
+        <div x-show="library.length===0" class="card rounded-2xl p-10 text-center text-muted">Biblioteca vacía. Guarda creatividades o copys para verlos aquí.</div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <template x-for="(it,i) in library" :key="it.id">
+            <div class="card rounded-2xl p-4 fade-up">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs px-2 py-0.5 rounded-full border border-line text-ember2" x-text="it.type==='creative'?'Creatividad':'Copy'"></span>
+                <button @click="library.splice(i,1); persistLibrary()" class="text-muted hover:text-ember text-xs">eliminar</button>
+              </div>
+              <div class="text-xs text-muted mb-2" x-text="(it.brand||'') + ' · ' + (it.formatLabel || it.network || '')"></div>
+              <template x-if="it.image">
+                <div class="space-y-2 mb-2">
+                  <img :src="it.image" class="w-full max-w-[220px] mx-auto rounded-lg border border-line bg-ink3">
+                  <button @click="downloadLibraryImage(it)" class="btn-ember text-ink font-semibold rounded-lg px-3 py-1.5 text-xs w-full">Descargar PNG</button>
+                </div>
+              </template>
+              <pre x-show="it.prompt || it.caption" class="bg-ink3 border border-line rounded-lg p-3 text-[12px] whitespace-pre-wrap max-h-40 overflow-y-auto" x-text="it.prompt || (it.caption + '\n\n' + (it.hashtags||''))"></pre>
+              <button x-show="it.prompt || it.caption" @click="copy(it.prompt || (it.caption + '\n\n' + (it.hashtags||'')))" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted mt-2">Copiar texto</button>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ================= HISTORIAL ================= -->
+      <section x-show="view==='history'" class="fade-up space-y-5">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca para ver su historial.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <p class="text-muted text-sm">Todo lo que has hecho en <b class="text-cream" x-text="activeBrand().name"></b>, en orden cronológico inverso.</p>
+              <button x-show="(activeBrand().history||[]).length" @click="clearHistory()" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted">Limpiar historial</button>
+            </div>
+            <div x-show="!(activeBrand().history||[]).length" class="card rounded-2xl p-10 text-center text-muted">
+              Sin actividad todavía. Genera estrategias, creatividades o copys y aparecerán aquí.
+            </div>
+            <div x-show="(activeBrand().history||[]).length" class="card rounded-2xl p-5">
+              <div class="relative pl-6">
+                <div class="absolute left-[7px] top-1 bottom-1 w-px bg-line"></div>
+                <template x-for="(ev,i) in (activeBrand().history||[])" :key="ev.ts+'-'+i">
+                  <div class="relative pb-5 last:pb-0 fade-up">
+                    <span class="absolute -left-[22px] top-1 h-3.5 w-3.5 rounded-full border-2 border-ink2"
+                      :class="i===0 ? 'bg-ember' : 'bg-line'"></span>
+                    <div class="text-sm text-cream" x-text="ev.label"></div>
+                    <div class="text-[11px] text-muted" x-text="fmtTime(ev.ts)"></div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= AJUSTES ================= -->
+      <section x-show="view==='settings'" class="fade-up space-y-5 max-w-xl">
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Datos (JSON)</div>
+          <p class="text-sm text-muted">Por ahora tus datos (marcas, biblioteca y ajustes) se guardan en un archivo JSON. Más adelante migraremos a base de datos.</p>
+
+          <div class="flex flex-wrap gap-2">
+            <button @click="exportJSON()" class="btn-ghost rounded-lg px-3 py-2 text-sm text-muted">Exportar JSON</button>
+            <label class="btn-ghost rounded-lg px-3 py-2 text-sm text-muted cursor-pointer">
+              Importar JSON
+              <input type="file" accept="application/json,.json" class="hidden" @change="importJSON($event)">
+            </label>
+          </div>
+
+          <template x-if="fsSupported">
+            <div class="space-y-2 pt-1">
+              <div class="text-xs text-muted">Autoguardado en archivo (recomendado): conecta un archivo una vez y se guarda solo en cada cambio.</div>
+              <div class="flex flex-wrap gap-2">
+                <button @click="connectFile()" class="btn-ember text-ink font-semibold rounded-lg px-3 py-2 text-sm">Conectar archivo</button>
+                <button @click="openFile()" class="btn-ghost rounded-lg px-3 py-2 text-sm text-muted">Abrir archivo existente</button>
+                <button x-show="fileHandle" @click="saveFileNow()" class="btn-ghost rounded-lg px-3 py-2 text-sm text-muted">Guardar ahora</button>
+              </div>
+              <div class="flex items-center gap-2 text-xs flex-wrap">
+                <span class="px-2.5 py-1 rounded-full border"
+                  :class="fileHandle ? 'border-ember/50 text-ember2' : 'border-line text-muted'"
+                  x-text="fileHandle ? ('Archivo: '+fileName) : 'Sin archivo conectado'"></span>
+                <span x-show="fileSaved" x-transition class="text-ember2 inline-flex items-center gap-1">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg> guardado
+                </span>
+                <button x-show="needsPermission" @click="reGrantFile()" class="text-gold hover:underline">Reactivar permiso</button>
+              </div>
+            </div>
+          </template>
+          <template x-if="!fsSupported">
+            <p class="text-[11px] text-muted">Tu navegador no permite autoguardado directo; usa Exportar/Importar (en Chrome de escritorio sí funciona el autoguardado).</p>
+          </template>
+        </div>
+
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Motor de texto IA</div>
+          <p class="text-sm text-muted">Estrategia, copys, hashtags y análisis del logo. Funciona en local con tu propia clave.</p>
+          <div>
+            <label class="text-xs text-muted">Proveedor</label>
+            <select x-model="textProvider" @change="onProviderChange()" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI (GPT-4o mini)</option>
+              <option value="anthropic">Anthropic (solo dentro del visor de Claude)</option>
+            </select>
+          </div>
+          <div x-show="textProvider!=='anthropic'">
+            <label class="text-xs text-muted" x-text="textProvider==='gemini' ? 'API key de Gemini (empieza por AIza…)' : 'API key de OpenAI (sk-…)'"></label>
+            <input x-model="textKey" @input="settingsSaved=false" type="password" :placeholder="textProvider==='gemini' ? 'AIza...' : 'sk-...'"
+              class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+          </div>
+          <div x-show="textProvider==='gemini'">
+            <label class="text-xs text-muted">Modelo</label>
+            <select x-model="textModel" @change="settingsSaved=false" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gemini-2.5-flash">gemini-2.5-flash · GRATIS (free tier)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro · PAGO (mejor calidad)</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash · PAGO (más nuevo)</option>
+            </select>
+          </div>
+          <div x-show="textProvider==='openai'">
+            <label class="text-xs text-muted">Modelo</label>
+            <select x-model="textModel" @change="settingsSaved=false" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gpt-4o-mini">gpt-4o-mini · PAGO (barato)</option>
+              <option value="gpt-4o">gpt-4o · PAGO (mejor calidad)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button @click="saveSettings()" class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm">Guardar ajustes</button>
+            <button @click="testEngine()" :disabled="loading.test" class="btn-ghost rounded-lg px-3 py-2.5 text-xs text-muted inline-flex items-center gap-2">
+              <span x-show="loading.test" class="h-3.5 w-3.5 border-2 border-muted/40 border-t-muted rounded-full spin"></span>
+              Probar conexión
+            </button>
+            <span x-show="settingsSaved" x-transition class="inline-flex items-center gap-1.5 text-sm text-ember2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+              Guardado correctamente
+            </span>
+          </div>
+          <p class="text-[11px] text-muted">Tu clave se guarda en este navegador (localStorage) para no tener que pegarla cada vez. La de Gemini se envía por cabecera segura, nunca en la URL.</p>
+        </div>
+
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Motor de imágenes</div>
+          <p class="text-sm text-muted">Genera el fondo de tus creatividades. Elige proveedor y pega su clave (puedes usar la de OpenAI o la de Gemini que ya pagas).</p>
+          <div>
+            <label class="text-xs text-muted">Proveedor</label>
+            <select x-model="imageProvider" @change="onImageProviderChange()" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="none">Solo prompt (gratis · pégalo en Midjourney/DALL·E)</option>
+              <option value="openai">OpenAI · gpt-image-1 (pago)</option>
+              <option value="gemini">Google Gemini · imagen (pago)</option>
+            </select>
+          </div>
+          <div x-show="imageProvider==='gemini'">
+            <label class="text-xs text-muted">Modelo de imagen</label>
+            <select x-model="imageModel" @change="settingsSaved=false" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gemini-2.5-flash-image">gemini-2.5-flash-image (Nano Banana)</option>
+              <option value="gemini-3.1-flash-image">gemini-3.1-flash-image (Nano Banana 2)</option>
+              <option value="gemini-3-pro-image">gemini-3-pro-image (Nano Banana Pro)</option>
+            </select>
+          </div>
+          <div x-show="imageProvider!=='none'">
+            <label class="text-xs text-muted" x-text="imageProvider==='openai' ? 'API key de OpenAI (sk-…)' : 'API key de Gemini (AIza… — puede ser la misma del texto)'"></label>
+            <input x-model="imageKey" @input="settingsSaved=false" type="password" :placeholder="imageProvider==='openai' ? 'sk-...' : 'AIza...'"
+              class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+            <p class="text-[11px] text-muted mt-1" x-show="imageProvider==='gemini'">Si lo dejas vacío, usa la clave de Gemini del motor de texto.</p>
+            <p class="text-[11px] text-muted mt-1" x-show="imageProvider==='openai'">gpt-image-1 puede requerir verificar tu organización en OpenAI.</p>
+          </div>
+          <p class="text-[11px] text-muted">Midjourney no tiene API oficial: para Midjourney copia el prompt en su Discord.</p>
+        </div>
+
+        <div class="card rounded-2xl p-4 text-xs text-muted">
+          <b class="text-cream">¿Lo abres como archivo local y falla la conexión?</b> Algunos navegadores bloquean las llamadas desde <code class="text-ember2">file://</code>. Solución: en la carpeta del HTML ejecuta <code class="text-ember2">python3 -m http.server</code> y abre <code class="text-ember2">http://localhost:8000/brandforge-ai-studio.html</code>.
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ============ MODAL NUEVA MARCA ============ -->
+  <div x-show="newBrandModal" x-transition.opacity class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+    <div class="card rounded-2xl w-full max-w-md p-6 space-y-4 bg-ink2 max-h-[90vh] overflow-y-auto" @click.outside="newBrandModal=false">
+      <div class="font-display font-semibold text-lg">Nueva marca</div>
+      <div>
+        <label class="text-xs text-muted">Nombre</label>
+        <input x-model="draft.name" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+      </div>
+      <div>
+        <label class="text-xs text-muted block mb-1.5">Tipo</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button @click="draft.type='existing'; logoOptions=[]" class="chip rounded-lg px-3 py-2 text-sm border"
+            :class="draft.type==='existing'?'border-ember bg-ember/10 text-ember2':'border-line text-cream/80'">Existente</button>
+          <button @click="draft.type='new'" class="chip rounded-lg px-3 py-2 text-sm border"
+            :class="draft.type==='new'?'border-ember bg-ember/10 text-ember2':'border-line text-cream/80'">Nueva</button>
+        </div>
+      </div>
+
+      <!-- EXISTENTE: subir logo propio -->
+      <div x-show="draft.type==='existing'">
+        <label class="text-xs text-muted">Logo (PNG/JPG)</label>
+        <input type="file" accept="image/*" @change="onLogo($event)"
+          class="mt-1 w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-ink3 file:text-cream file:cursor-pointer">
+        <img :src="draft.logo" x-show="draft.logo" class="mt-2 h-20 object-contain rounded-lg bg-ink3 border border-line p-2">
+      </div>
+
+      <!-- NUEVA: referencia + generar 4 logos con IA -->
+      <div x-show="draft.type==='new'" class="space-y-3">
+        <div>
+          <label class="text-xs text-muted">Imagen de referencia (un logo, foto o inspiración)</label>
+          <input type="file" accept="image/*" @change="onRefImage($event)"
+            class="mt-1 w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-ink3 file:text-cream file:cursor-pointer">
+          <img :src="draft.refImage" x-show="draft.refImage" class="mt-2 h-20 object-contain rounded-lg bg-ink3 border border-line p-2">
+        </div>
+        <button @click="genLogos()" :disabled="genLogoLoading || !draft.refImage"
+          class="btn-ember text-ink font-semibold rounded-lg px-4 py-2 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+          <span x-show="genLogoLoading" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+          Generar 4 logos con IA
+        </button>
+        <p class="text-[11px] text-muted" x-show="imageProvider==='none'">Primero elige un motor de imágenes en <b class="text-cream">Ajustes</b>.</p>
+
+        <div x-show="logoOptions.length" class="grid grid-cols-2 gap-2">
+          <template x-for="(o,i) in logoOptions" :key="i">
+            <button @click="chooseLogo(o)" class="relative rounded-xl border overflow-hidden aspect-square bg-ink3"
+              :class="draft.logo && draft.logo===o.url ? 'border-ember ring-2 ring-ember/50' : 'border-line hover:border-ember/50'">
+              <template x-if="o.loading"><div class="absolute inset-0 grid place-items-center"><span class="h-5 w-5 border-2 border-muted/40 border-t-ember rounded-full spin"></span></div></template>
+              <template x-if="!o.loading && o.url"><img :src="o.url" class="w-full h-full object-contain p-2"></template>
+              <template x-if="!o.loading && !o.url"><div class="absolute inset-0 grid place-items-center text-[10px] text-muted px-2 text-center" x-text="o.error||'sin imagen'"></div></template>
+            </button>
+          </template>
+        </div>
+        <p class="text-[11px] text-muted" x-show="logoOptions.length">Pulsa un logo para elegirlo. Si ya pusiste nombre, la marca se guarda al instante.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button @click="newBrandModal=false" class="btn-ghost rounded-lg px-4 py-2 text-sm text-muted">Cancelar</button>
+        <button @click="createBrand()" :disabled="!draft.name" class="btn-ember text-ink font-semibold rounded-lg px-4 py-2 text-sm disabled:opacity-50">Crear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TOAST ============ -->
+  <div x-show="toast" x-transition class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-ink3 border border-ember/40 text-ember2 px-4 py-2 rounded-xl text-sm shadow-xl" x-text="toast"></div>
+
+</div>
+
+<script>
+function app() {
+  return {
+    /* ---------- state ---------- */
+    view: 'brands',
+    nav: [
+      { id:'brands',   label:'Marcas',        icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg>' },
+      { id:'kit',      label:'Brand Kit',     icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/></svg>' },
+      { id:'strategy', label:'Estrategia',    icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6"/></svg>' },
+      { id:'planner',  label:'CalendarioGest', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>' },
+      { id:'calendar', label:'Calendario',    icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>' },
+      { id:'create',   label:'Creatividades', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 14 3-3 5 5"/><circle cx="9" cy="9" r="1.5"/></svg>' },
+      { id:'copy',     label:'Copys & Tags',  icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12M4 17h8"/></svg>' },
+      { id:'library',  label:'Biblioteca',    icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5v14M8 5v14M14 5l5 14"/></svg>' },
+      { id:'history',  label:'Historial',     icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' },
+      { id:'settings', label:'Ajustes',       icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' },
+    ],
+
+    brands: [],
+    activeBrandId: '',
+    library: [],
+    storageOk: true,
+
+    newBrandModal: false,
+    draft: { name:'', type:'new', logo:'', refImage:'' },
+    logoOptions: [], genLogoLoading: false,
+
+    strategyInput:'', strategy:null,
+    creativeInput:'', selectedFormats:[], creatives:[],
+    // composición de creatividad (texto + CTA sobre la imagen)
+    headline:'', subtext:'', cta:'', ctaUrl:'',
+    copyInput:'', copyNetwork:'Instagram', copyResult:null,
+    // Motor de texto IA (estrategia, copys, análisis): por defecto Gemini con clave del usuario
+    textProvider:'gemini',
+    textKey:'',
+    textModel:'gemini-2.5-flash',
+    // Motor de imágenes
+    imageProvider:'none',          // none | openai | gemini
+    imageModel:'gemini-2.5-flash-image',
+    imageKey:'',
+    settingsSaved:false,
+    // persistencia en archivo JSON
+    fileHandle:null, fileName:'', fileSaved:false, needsPermission:false,
+    // calendario visual
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    loading:{ analyze:false, strategy:false, create:false, copy:false, test:false },
+    toast:'',
+
+    /* ---------- network config (single source of truth) ---------- */
+    networks: [
+      { id:'instagram', label:'Instagram', formats:[
+        { key:'ig_sq',  label:'Feed cuadrado', w:1080, h:1080, ratio:'1:1',  aspect:'square'  },
+        { key:'ig_v',   label:'Feed vertical',  w:1080, h:1350, ratio:'4:5',  aspect:'portrait'},
+        { key:'ig_st',  label:'Story / Reel',   w:1080, h:1920, ratio:'9:16', aspect:'portrait'},
+      ]},
+      { id:'tiktok', label:'TikTok', formats:[
+        { key:'tt_v', label:'Vídeo / portada', w:1080, h:1920, ratio:'9:16', aspect:'portrait'},
+      ]},
+      { id:'facebook', label:'Facebook', formats:[
+        { key:'fb_f', label:'Feed',  w:1200, h:630,  ratio:'1.91:1', aspect:'landscape'},
+        { key:'fb_s', label:'Story', w:1080, h:1920, ratio:'9:16',   aspect:'portrait'},
+      ]},
+      { id:'linkedin', label:'LinkedIn', formats:[
+        { key:'li_i', label:'Post imagen', w:1200, h:627,  ratio:'1.91:1', aspect:'landscape'},
+        { key:'li_s', label:'Cuadrado',    w:1080, h:1080, ratio:'1:1',    aspect:'square'},
+      ]},
+      { id:'x', label:'X (Twitter)', formats:[
+        { key:'x_i', label:'Imagen', w:1600, h:900, ratio:'16:9', aspect:'landscape'},
+      ]},
+      { id:'youtube', label:'YouTube', formats:[
+        { key:'yt_t', label:'Miniatura', w:1280, h:720, ratio:'16:9', aspect:'landscape'},
+      ]},
+      { id:'pinterest', label:'Pinterest', formats:[
+        { key:'pin', label:'Pin', w:1000, h:1500, ratio:'2:3', aspect:'portrait'},
+      ]},
+    ],
+
+    /* ---------- derived ---------- */
+    get formatList() { return this.networks.flatMap(n => n.formats.map(f => ({...f, network:n.label, label:`${n.label} · ${f.label}`}))); },
+    navLabel() { return (this.nav.find(n=>n.id===this.view)||{}).label || ''; },
+    activeBrand() { return this.brands.find(b=>b.id===this.activeBrandId) || null; },
+    textReady() { return this.textProvider==='anthropic' ? true : !!this.textKey; },
+    totalPlanned() { return this.brands.reduce((n,b)=>n+((b.plan||[]).length),0); },
+
+    /* ---------- safe storage (localStorage con fallback) ---------- */
+    _store: {
+      get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+      set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } },
+      del(k){ try { localStorage.removeItem(k); } catch(e){} },
+      keys(prefix){ try { return Object.keys(localStorage).filter(x=>x.startsWith(prefix)); } catch(e){ return []; } },
+    },
+
+    /* ---------- init / persistence ---------- */
+    init() {
+      try {
+        for (const k of this._store.keys('bf:brand:')) {
+          const v = this._store.get(k);
+          if (v) {
+            const b = JSON.parse(v);
+            b.strategies = b.strategies || [];
+            b.plan = b.plan || [];
+            b.history = b.history || [];
+            this.brands.push(b);
+          }
+        }
+        const libr = this._store.get('bf:library'); if (libr) this.library = JSON.parse(libr);
+        const st = this._store.get('bf:settings');
+        if (st) this.applySettings(JSON.parse(st));
+        this.storageOk = this._store.set('bf:probe','1'); this._store.del('bf:probe');
+      } catch(e) { this.storageOk = false; }
+      if (this.brands.length) this.activeBrandId = this.brands[0].id;
+      // intentar reconectar el archivo JSON de autoguardado (si el navegador lo soporta)
+      this.tryReconnectFile();
+    },
+    applySettings(s) {
+      if (!s) return;
+      this.textProvider  = s.textProvider  || this.textProvider;
+      this.textModel     = s.textModel     || this.textModel;
+      this.textKey       = s.textKey       || this.textKey || '';
+      this.imageProvider = s.imageProvider || this.imageProvider;
+      this.imageModel    = s.imageModel    || this.imageModel;
+      this.imageKey      = s.imageKey      || this.imageKey || '';
+    },
+    settingsObj() {
+      return { textProvider:this.textProvider, textModel:this.textModel, textKey:this.textKey,
+               imageProvider:this.imageProvider, imageModel:this.imageModel, imageKey:this.imageKey };
+    },
+    persist() {
+      const b = this.activeBrand(); if (!b) return;
+      this._store.set('bf:brand:'+b.id, JSON.stringify(b));
+      this.scheduleAutosave();
+    },
+    persistBrandObj(b) { this._store.set('bf:brand:'+b.id, JSON.stringify(b)); this.scheduleAutosave(); },
+    persistLibrary()  { const ok = this._store.set('bf:library', JSON.stringify(this.library)); this.scheduleAutosave(); return ok; },
+    _persistSettings() { return this._store.set('bf:settings', JSON.stringify(this.settingsObj())); },
+    saveSettings() {
+      const ok = this._persistSettings();
+      this.scheduleAutosave();
+      if (ok) {
+        this.settingsSaved = true;
+        this.flash('Ajustes guardados ✓');
+        clearTimeout(this._ss); this._ss = setTimeout(()=>this.settingsSaved=false, 4000);
+      } else {
+        this.flash('No se pudo guardar (almacenamiento bloqueado). Usa Exportar/Conectar JSON.');
+      }
+    },
+
+    /* ---------- persistencia en JSON ---------- */
+    get fsSupported(){ try { return 'showSaveFilePicker' in window; } catch(e){ return false; } },
+    snapshot() {
+      return { app:'BrandForge', version:1, savedAt:new Date().toISOString(),
+        brands:this.brands, library:this.library, settings:this.settingsObj() };
+    },
+    restore(data) {
+      if (!data || typeof data!=='object') throw new Error('formato no válido');
+      this.brands  = (data.brands||[]).map(b => ({ palette:[], strategies:[], plan:[], posts:[], history:[], ...b }));
+      this.library = data.library || [];
+      this.applySettings(data.settings);
+      this.activeBrandId = this.brands[0]?.id || '';
+      // refrescar la caché local
+      try {
+        for (const k of this._store.keys('bf:brand:')) this._store.del(k);
+        for (const b of this.brands) this._store.set('bf:brand:'+b.id, JSON.stringify(b));
+        this._store.set('bf:library', JSON.stringify(this.library));
+        this._persistSettings();
+      } catch(e){}
+    },
+    exportJSON() {
+      const blob = new Blob([JSON.stringify(this.snapshot(), null, 2)], { type:'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'brandforge-data.json'; a.click();
+      URL.revokeObjectURL(a.href);
+      this.flash('JSON exportado');
+    },
+    importJSON(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { try { this.restore(JSON.parse(r.result)); this.flash('Datos importados ✓'); } catch(err){ this.flash('JSON inválido: '+err.message); } };
+      r.readAsText(file);
+      e.target.value = '';
+    },
+    async connectFile() {
+      if (!this.fsSupported) { this.flash('Tu navegador no soporta autoguardado; usa Exportar/Importar'); return; }
+      try {
+        this.fileHandle = await window.showSaveFilePicker({
+          suggestedName: 'brandforge-data.json',
+          types: [{ description:'JSON', accept:{ 'application/json':['.json'] } }],
+        });
+        this.fileName = this.fileHandle.name; this.needsPermission = false;
+        await this.writeFile();
+        await this._storeHandle(this.fileHandle);
+        this.flash('Archivo conectado · autoguardado ON');
+      } catch(e){ if (e.name!=='AbortError') this.flash('No se pudo conectar: '+e.message); }
+    },
+    async openFile() {
+      if (!this.fsSupported) { this.flash('No soportado; usa Importar JSON'); return; }
+      try {
+        const [h] = await window.showOpenFilePicker({ types:[{ description:'JSON', accept:{ 'application/json':['.json'] } }] });
+        this.fileHandle = h; this.fileName = h.name; this.needsPermission = false;
+        const file = await h.getFile(); const text = await file.text();
+        if (text.trim()) this.restore(JSON.parse(text));
+        await this._storeHandle(h);
+        this.flash('Cargado del archivo ✓ · autoguardado ON');
+      } catch(e){ if (e.name!=='AbortError') this.flash('Error: '+e.message); }
+    },
+    async ensurePermission() {
+      if (!this.fileHandle) return false;
+      const opt = { mode:'readwrite' };
+      try {
+        if ((await this.fileHandle.queryPermission(opt)) === 'granted') return true;
+        return (await this.fileHandle.requestPermission(opt)) === 'granted';
+      } catch(e){ return false; }
+    },
+    async writeFile() {
+      if (!this.fileHandle) return;
+      if (!(await this.ensurePermission())) { this.needsPermission = true; return; }
+      try {
+        const w = await this.fileHandle.createWritable();
+        await w.write(JSON.stringify(this.snapshot(), null, 2));
+        await w.close();
+        this.fileSaved = true; clearTimeout(this._fs); this._fs = setTimeout(()=>this.fileSaved=false, 2200);
+      } catch(e){ console.warn('autosave', e.message); }
+    },
+    scheduleAutosave() {
+      if (!this.fileHandle) return;
+      clearTimeout(this._as); this._as = setTimeout(()=>this.writeFile(), 700);
+    },
+    async saveFileNow(){ await this.writeFile(); this.flash(this.needsPermission ? 'Concede permiso al archivo' : 'Guardado en archivo ✓'); },
+    // IndexedDB para recordar el archivo entre sesiones (best-effort)
+    _idb(){ return new Promise((res,rej)=>{ try { const r=indexedDB.open('bf-handles',1); r.onupgradeneeded=()=>r.result.createObjectStore('h'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); } catch(e){ rej(e); } }); },
+    async _storeHandle(h){ try { const db=await this._idb(); const tx=db.transaction('h','readwrite'); tx.objectStore('h').put(h,'file'); } catch(e){} },
+    async tryReconnectFile() {
+      if (!this.fsSupported) return;
+      try {
+        const db = await this._idb();
+        const h = await new Promise(res=>{ const rq=db.transaction('h','readonly').objectStore('h').get('file'); rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>res(null); });
+        if (!h) return;
+        this.fileHandle = h; this.fileName = h.name;
+        const perm = await h.queryPermission({ mode:'readwrite' });
+        if (perm === 'granted') {
+          const file = await h.getFile(); const text = await file.text();
+          if (text.trim()) this.restore(JSON.parse(text));
+        } else { this.needsPermission = true; }
+      } catch(e){}
+    },
+    async reGrantFile() {
+      if (await this.ensurePermission()) {
+        this.needsPermission = false;
+        try { const file = await this.fileHandle.getFile(); const text = await file.text(); if (text.trim()) this.restore(JSON.parse(text)); } catch(e){}
+        this.flash('Autoguardado reactivado ✓');
+      } else this.flash('Permiso denegado');
+    },
+
+    /* ---------- brands ---------- */
+    onLogo(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => this.draft.logo = r.result;
+      r.readAsDataURL(file);
+    },
+    onRefImage(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { this.draft.refImage = r.result; this.logoOptions = []; };
+      r.readAsDataURL(file);
+    },
+    /* ---------- generación de logos con IA (referencia → 4 variantes) ---------- */
+    async genLogos() {
+      if (this.imageProvider === 'none') { this.flash('Elige un motor de imágenes en Ajustes'); return; }
+      if (!this.draft.refImage) { this.flash('Sube una imagen de referencia'); return; }
+      this.genLogoLoading = true;
+      this.logoOptions = [0,1,2,3].map(()=>({ url:null, loading:true, error:'' }));
+      try {
+        if (this.imageProvider === 'openai') {
+          const urls = await this.genLogosOpenAI(this.draft.refImage);
+          this.logoOptions = [0,1,2,3].map(i => ({ url: urls[i]||null, loading:false, error: urls[i]?'':'sin imagen' }));
+        } else {
+          const variants = ['minimalist clean line icon', 'bold geometric emblem', 'elegant monogram lettermark', 'modern gradient symbol'];
+          await Promise.all(variants.map((v,i) =>
+            this.genLogoGemini(this.draft.refImage, v)
+              .then(u => this.logoOptions.splice(i,1,{ url:u, loading:false, error:'' }))
+              .catch(e => this.logoOptions.splice(i,1,{ url:null, loading:false, error: e.message }))
+          ));
+        }
+      } catch(e) {
+        this.flash('Error generando logos: '+e.message);
+        this.logoOptions = this.logoOptions.map(o => ({ ...o, loading:false, error:'error' }));
+      }
+      this.genLogoLoading = false;
+    },
+    async genLogoGemini(refDataUrl, variant) {
+      const key = this.imageKey || this.textKey; if (!key) throw new Error('falta clave Gemini');
+      const [meta, b64] = refDataUrl.split(','); const media = (meta.match(/data:(.*?);/)||[])[1] || 'image/png';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.imageModel}:generateContent`;
+      const prompt = `Design a clean, professional brand logo (${variant}) inspired by the reference image's colors and theme. Simple, memorable, vector-like, centered on a plain solid background, no extra words or watermark.`;
+      const res = await fetch(url, { method:'POST',
+        headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents:[{ parts:[ { inline_data:{ mime_type:media, data:b64 } }, { text:prompt } ] }], generationConfig:{ responseModalities:['TEXT','IMAGE'] } }) });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      const parts = ((((data.candidates||[])[0]||{}).content)||{}).parts || [];
+      const p = parts.find(x => x.inline_data || x.inlineData); const inl = p && (p.inline_data || p.inlineData);
+      if (inl && inl.data) return 'data:'+(inl.mime_type||inl.mimeType||'image/png')+';base64,'+inl.data;
+      throw new Error('sin imagen');
+    },
+    async genLogosOpenAI(refDataUrl) {
+      if (!this.imageKey) throw new Error('falta clave OpenAI');
+      const blob = await (await fetch(refDataUrl)).blob();
+      const fd = new FormData();
+      fd.append('model','gpt-image-1');
+      fd.append('image', blob, 'ref.png');
+      fd.append('prompt', 'Design a clean, modern, professional brand logo inspired by this reference. Simple, memorable, vector-style, centered on a plain background, no extra words or watermark.');
+      fd.append('size','1024x1024');
+      fd.append('n','4');
+      const res = await fetch('https://api.openai.com/v1/images/edits', { method:'POST', headers:{ 'Authorization':'Bearer '+this.imageKey }, body: fd });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      return (data.data||[]).map(d => 'data:image/png;base64,'+d.b64_json);
+    },
+    chooseLogo(o) {
+      if (!o || !o.url) return;
+      this.draft.logo = o.url;
+      if (this.draft.name.trim()) this.createBrand();
+      else this.flash('Escribe un nombre y pulsa Crear');
+    },
+    async createBrand() {
+      const fromAI = this.draft.type==='new' && this.logoOptions.some(o=>o.url===this.draft.logo);
+      const b = {
+        id: 'b'+Date.now(),
+        name: this.draft.name.trim(),
+        type: this.draft.type,
+        logo: this.draft.logo || '',
+        palette: [], tone:'', styleKeywords:'', posts:[],
+        strategies: [], plan: [], history: [],
+      };
+      this.brands.push(b);
+      this.activeBrandId = b.id;
+      this.newBrandModal = false;
+      this.draft = { name:'', type:'new', logo:'', refImage:'' };
+      this.logoOptions = [];
+      await this.persistBrandObj(b);
+      this.logEvent(`Marca creada (${b.type==='new'?'nueva':'existente'})`);
+      if (fromAI) this.logEvent('Logo generado con IA y elegido');
+      if (b.logo) await this.extractPalette();
+      this.view = 'kit';
+      this.flash('Marca creada ✓');
+    },
+    /* ---------- historial ---------- */
+    logEvent(label) {
+      const b = this.activeBrand(); if (!b) return;
+      b.history = b.history || [];
+      b.history.unshift({ ts: Date.now(), label });
+      if (b.history.length > 200) b.history.length = 200;
+      this.persistBrandObj(b);
+    },
+    fmtTime(ts) { try { return new Date(ts).toLocaleString('es-ES',{ day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); } catch(e){ return ''; } },
+    clearHistory() { const b=this.activeBrand(); if(!b) return; b.history=[]; this.persistBrandObj(b); this.flash('Historial limpiado'); },
+    deleteBrand(id) {
+      this.brands = this.brands.filter(b=>b.id!==id);
+      if (this.activeBrandId===id) this.activeBrandId = this.brands[0]?.id || '';
+      this._store.del('bf:brand:'+id);
+      this.scheduleAutosave();
+    },
+    onBrandSwitch() { this.strategy=null; this.creatives=[]; this.copyResult=null; },
+
+    /* ---------- palette extraction (real, canvas) ---------- */
+    extractPalette() {
+      const b = this.activeBrand(); if (!b || !b.logo) { this.flash('Sin logo'); return; }
+      return new Promise((resolve)=>{
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const size = 80;
+          const cv = document.createElement('canvas'); cv.width=size; cv.height=size;
+          const ctx = cv.getContext('2d'); ctx.drawImage(img,0,0,size,size);
+          const data = ctx.getImageData(0,0,size,size).data;
+          const buckets = {};
+          for (let i=0;i<data.length;i+=4) {
+            const a = data[i+3]; if (a<128) continue;          // skip transparent
+            let r=data[i], g=data[i+1], bl=data[i+2];
+            if (r>240&&g>240&&bl>240) continue;                 // skip near-white
+            if (r<14&&g<14&&bl<14) continue;                    // skip near-black
+            const key = `${r>>5},${g>>5},${bl>>5}`;             // quantize to 32 levels
+            (buckets[key] = buckets[key] || {n:0,r:0,g:0,b:0});
+            buckets[key].n++; buckets[key].r+=r; buckets[key].g+=g; buckets[key].b+=bl;
+          }
+          const top = Object.values(buckets).sort((x,y)=>y.n-x.n).slice(0,6);
+          const toHex = v => v.toString(16).padStart(2,'0');
+          b.palette = top.map(c=>`#${toHex(Math.round(c.r/c.n))}${toHex(Math.round(c.g/c.n))}${toHex(Math.round(c.b/c.n))}`);
+          this.persistBrandObj(b);
+          this.logEvent('Paleta extraída del logo');
+          resolve();
+        };
+        img.onerror = () => { this.flash('No se pudo leer el logo'); resolve(); };
+        img.src = b.logo;
+      });
+    },
+
+    /* ---------- AI core (router multi-proveedor) ---------- */
+    // Nota: el nombre callClaude se mantiene para no tocar las llamadas; enruta según el motor elegido.
+    async callClaude(args) {
+      if (this.textProvider === 'gemini')    return this.callGemini(args);
+      if (this.textProvider === 'openai')    return this.callOpenAIText(args);
+      return this.callAnthropic(args); // solo funciona dentro del visor de Claude
+    },
+
+    async callGemini({ system, prompt, json=false, image=null }) {
+      if (!this.textKey) throw new Error('Falta la API key de Gemini en Ajustes');
+      const parts = [];
+      if (image) parts.push({ inline_data: { mime_type: image.media, data: image.data } });
+      parts.push({ text: prompt });
+      const body = {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role:'user', parts }],
+        generationConfig: { temperature: 0.85, maxOutputTokens: 8192 },
+      };
+      // gemini-2.5-* es un modelo "thinking": sin esto, el razonamiento consume el presupuesto
+      // de tokens y el JSON vuelve cortado ("Unexpected end of JSON input").
+      if (this.textModel.includes('2.5')) body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      if (json) body.generationConfig.responseMimeType = 'application/json';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.textModel}:generateContent`;
+      let res;
+      try {
+        res = await fetch(url, {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json', 'x-goog-api-key': this.textKey },
+          body: JSON.stringify(body),
+        });
+      } catch(netErr) {
+        throw new Error('No se pudo conectar (CORS/red). Si abres el HTML como archivo local, sírvelo con un servidor: en la carpeta ejecuta "python3 -m http.server" y abre http://localhost:8000');
+      }
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message || ('Gemini '+res.status));
+      const cand = (data.candidates||[])[0];
+      if (cand && cand.finishReason === 'SAFETY') throw new Error('Bloqueado por filtros de seguridad de Gemini');
+      const text = (((cand||{}).content||{}).parts||[]).map(p=>p.text||'').join('').trim();
+      if (cand && cand.finishReason === 'MAX_TOKENS' && !text) throw new Error('La respuesta se cortó. Prueba con menos formatos o el modelo gemini-2.5-pro.');
+      if (!text) throw new Error('Respuesta vacía de Gemini (revisa modelo/clave)');
+      return json ? this.parseJson(text) : text;
+    },
+
+    async callOpenAIText({ system, prompt, json=false, image=null }) {
+      if (!this.textKey) throw new Error('Falta la API key de OpenAI en Ajustes');
+      const userContent = image
+        ? [{ type:'text', text:prompt }, { type:'image_url', image_url:{ url:`data:${image.media};base64,${image.data}` } }]
+        : prompt;
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+this.textKey },
+        body: JSON.stringify({
+          model: this.textModel || 'gpt-4o-mini',
+          messages:[{ role:'system', content:system }, { role:'user', content:userContent }],
+          ...(json ? { response_format:{ type:'json_object' } } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      const text = (((data.choices||[])[0]||{}).message||{}).content || '';
+      return json ? this.parseJson(text) : text;
+    },
+
+    async callAnthropic({ system, prompt, json=false, image=null }) {
+      const content = [];
+      if (image) content.push({ type:'image', source:{ type:'base64', media_type:image.media, data:image.data } });
+      content.push({ type:'text', text: prompt });
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1500, system, messages:[{ role:'user', content }] }),
+      });
+      if (!res.ok) throw new Error('Anthropic solo funciona dentro del visor de Claude. Usa Gemini en Ajustes para uso local.');
+      const data = await res.json();
+      const text = (data.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n').trim();
+      if (!json) return text;
+      return this.parseJson(text);
+    },
+    parseJson(t) {
+      let s = (t||'').replace(/```json/gi,'').replace(/```/g,'').trim();
+      const a = s.indexOf('{'), b = s.lastIndexOf('}');
+      const c = s.indexOf('['), d = s.lastIndexOf(']');
+      if (a!==-1 && (c===-1 || a<c)) s = s.slice(a, b+1);
+      else if (c!==-1) s = s.slice(c, d+1);
+      try { return JSON.parse(s); }
+      catch(e){ throw new Error('La IA devolvió una respuesta incompleta. Reinténtalo o usa menos formatos.'); }
+    },
+    brandContext() {
+      const b = this.activeBrand();
+      return `Marca: ${b.name}. Tipo: ${b.type==='existing'?'existente':'nueva'}. Tono: ${b.tone||'no definido'}. Estilo visual: ${b.styleKeywords||'no definido'}. Paleta: ${(b.palette||[]).join(', ')||'no definida'}.`;
+    },
+    onProviderChange() {
+      this.settingsSaved = false;
+      if (this.textProvider==='openai') this.textModel='gpt-4o-mini';
+      else if (this.textProvider==='gemini') this.textModel='gemini-2.5-flash';
+    },
+    onImageProviderChange() {
+      this.settingsSaved = false;
+      if (this.imageProvider==='gemini' && !this.imageModel.includes('image')) this.imageModel='gemini-2.5-flash-image';
+    },
+    async testEngine() {
+      this.loading.test = true;
+      try {
+        const r = await this.callClaude({ system:'Responde solo con la palabra OK.', prompt:'Di OK' });
+        this.flash('Conexión correcta ✓ ('+(r||'').slice(0,20)+')');
+      } catch(e){ this.flash('Falló: '+e.message); }
+      this.loading.test = false;
+    },
+
+    /* ---------- analyze brand (vision) ---------- */
+    async analyzeBrand() {
+      const b = this.activeBrand(); if (!b.logo) return;
+      this.loading.analyze = true;
+      try {
+        const [meta, b64] = b.logo.split(',');
+        const media = (meta.match(/data:(.*?);/)||[])[1] || 'image/png';
+        const out = await this.callClaude({
+          system: 'Eres director de arte. Analizas un logo y devuelves SOLO JSON, sin texto extra.',
+          prompt: 'Analiza este logo y responde en JSON: {"tone":"<3-5 adjetivos de tono de voz de marca>","styleKeywords":"<5-7 descriptores visuales separados por coma para prompts de imagen>"}',
+          json: true, image: { media, data: b64 },
+        });
+        b.tone = out.tone || b.tone;
+        b.styleKeywords = out.styleKeywords || b.styleKeywords;
+        await this.persistBrandObj(b);
+        this.logEvent('Brand Kit analizado con IA');
+        this.flash('Análisis aplicado');
+      } catch(e){ this.flash('Error analizando: '+e.message); }
+      this.loading.analyze = false;
+    },
+
+    /* ---------- strategy ---------- */
+    async genStrategy() {
+      this.loading.strategy = true; this.strategy = null;
+      try {
+        const out = await this.callClaude({
+          system: 'Eres estratega de marketing en redes sociales. Devuelve SOLO JSON válido, sin markdown.',
+          prompt: `${this.brandContext()} Contexto adicional: ${this.strategyInput||'sin contexto'}.
+Devuelve JSON con: {"positioning":"1-2 frases","persona":"1-2 frases","pillars":["3-4 pilares"],"calendar":[{"day":"Lun","network":"Instagram","format":"Feed vertical","idea":"idea breve"} ... 6 entradas variando redes]}`,
+          json: true,
+        });
+        this.strategy = out;
+        this.logEvent('Estrategia generada');
+        this.flash('Estrategia generada');
+      } catch(e){ this.flash('Error: '+e.message); }
+      this.loading.strategy = false;
+    },
+    saveStrategy() {
+      const b = this.activeBrand(); if (!b || !this.strategy) return;
+      b.strategies = b.strategies || [];
+      const name = (this.strategyInput || this.strategy.positioning || 'Estrategia').slice(0,60);
+      b.strategies.unshift({
+        id: 's'+Date.now(),
+        name,
+        date: new Date().toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' }),
+        data: JSON.parse(JSON.stringify(this.strategy)),
+        input: this.strategyInput,
+      });
+      this.persistBrandObj(b);
+      this.logEvent('Estrategia guardada: '+name);
+      this.flash('Estrategia guardada ✓');
+    },
+    loadStrategy(s) { this.strategy = JSON.parse(JSON.stringify(s.data)); this.strategyInput = s.input || ''; this.flash('Estrategia cargada'); },
+    deleteSavedStrategy(i) { const b=this.activeBrand(); b.strategies.splice(i,1); this.persistBrandObj(b); },
+
+    /* ---------- planner / calendario ---------- */
+    pushCalendarToPlan(cal) {
+      const b = this.activeBrand(); if (!b) return 0;
+      b.plan = b.plan || [];
+      let added = 0;
+      (cal||[]).forEach(r => {
+        b.plan.push({ id:'p'+Date.now()+Math.random().toString(36).slice(2,6), date:'', status:'pendiente',
+          network:r.network||'', format:r.format||'', idea:r.idea||'' });
+        added++;
+      });
+      this.persistBrandObj(b);
+      return added;
+    },
+    addStrategyToPlanner() {
+      if (!this.strategy) return;
+      const n = this.pushCalendarToPlan(this.strategy.calendar);
+      this.logEvent(`${n} ideas añadidas al calendario`);
+      this.flash(`${n} ideas añadidas al calendario`);
+      this.view = 'planner';
+    },
+    planFromSaved(s) {
+      const n = this.pushCalendarToPlan(s.data && s.data.calendar);
+      this.logEvent(`${n} ideas añadidas al calendario`);
+      this.flash(`${n} ideas añadidas al calendario`);
+      this.view = 'planner';
+    },
+    deletePlanItem(i) { const b=this.activeBrand(); b.plan.splice(i,1); this.persistBrandObj(b); },
+    clearPlan() { const b=this.activeBrand(); b.plan=[]; this.persistBrandObj(b); this.flash('Calendario vaciado'); },
+    /* ---------- calendario visual ---------- */
+    ymd(dt){ const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,'0'), d=String(dt.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; },
+    monthLabel(){ const s=new Date(this.calYear,this.calMonth,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); },
+    prevMonth(){ if(this.calMonth===0){this.calMonth=11;this.calYear--;}else this.calMonth--; },
+    nextMonth(){ if(this.calMonth===11){this.calMonth=0;this.calYear++;}else this.calMonth++; },
+    goToday(){ const t=new Date(); this.calYear=t.getFullYear(); this.calMonth=t.getMonth(); },
+    calCells(){
+      const b=this.activeBrand(); const plan=(b&&b.plan)||[];
+      const y=this.calYear, m=this.calMonth;
+      const startDow=(new Date(y,m,1).getDay()+6)%7; // Lunes=0
+      const days=new Date(y,m+1,0).getDate();
+      const todayStr=this.ymd(new Date());
+      const cells=[];
+      for(let i=0;i<startDow;i++) cells.push(null);
+      for(let d=1;d<=days;d++){
+        const ds=this.ymd(new Date(y,m,d));
+        cells.push({ day:d, dateStr:ds, isToday:ds===todayStr, items:plan.filter(p=>p.date===ds) });
+      }
+      while(cells.length%7!==0) cells.push(null);
+      return cells;
+    },
+    undatedItems(){ const b=this.activeBrand(); return ((b&&b.plan)||[]).filter(p=>!p.date); },
+    exportPlanCSV() {
+      const b = this.activeBrand(); const rows = b.plan||[]; if (!rows.length) return;
+      const esc = v => `"${String(v||'').replace(/"/g,'""')}"`;
+      const csv = ['Fecha,Estado,Red,Formato,Idea',
+        ...rows.map(r=>[r.date,r.status,r.network,r.format,r.idea].map(esc).join(','))].join('\n');
+      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `calendario-${b.name.replace(/\s+/g,'-').toLowerCase()}.csv`;
+      a.click(); URL.revokeObjectURL(a.href);
+      this.flash('CSV exportado');
+    },
+    sendIdeaToCopy(p) {
+      this.copyInput = p.idea;
+      const net = this.networks.find(n => n.label === p.network);
+      if (net) this.copyNetwork = net.label;
+      this.view = 'copy';
+      this.flash('Idea cargada en Copys');
+    },
+    sendIdeaToCreative(p) {
+      this.creativeInput = p.idea;
+      const f = this.formatList.find(x => x.network === p.network);
+      this.selectedFormats = f ? [f.key] : [];
+      this.view = 'create';
+      this.flash('Idea cargada en Creatividades');
+    },
+
+    /* ---------- creatives (prompts + optional image) ---------- */
+    toggleFormat(k) {
+      const i = this.selectedFormats.indexOf(k);
+      i===-1 ? this.selectedFormats.push(k) : this.selectedFormats.splice(i,1);
+    },
+    async genCreatives() {
+      this.loading.create = true; this.creatives = [];
+      const chosen = this.formatList.filter(f=>this.selectedFormats.includes(f.key));
+      const hasText = !!(this.headline || this.subtext || this.cta || this.ctaUrl);
+      let map = {}, aiFailed = false;
+      try {
+        const out = await this.callClaude({
+          system: 'Eres ingeniero de prompts de imagen de élite. Devuelves SOLO JSON.',
+          prompt: `${this.brandContext()} Concepto del fondo: ${this.creativeInput||'fondo de marca atractivo'}.
+Crea un prompt de imagen ULTRA optimizado EN INGLÉS para cada formato, integrando la paleta y el estilo de la marca, composición e iluminación profesional. ${hasText ? 'IMPORTANTE: deja ZONAS LIMPIAS con espacio negativo (parte inferior o un lateral) para superponer texto después; fondo no recargado.' : ''} NO escribas texto/letras dentro de la imagen y NO añadas flags de aspecto.
+Formatos: ${chosen.map(f=>`${f.key} (${f.ratio})`).join(', ')}.
+Devuelve JSON: {"items":[{"key":"<key>","prompt":"<english prompt>"}]}`,
+          json: true,
+        });
+        (out.items||[]).forEach(it=>map[it.key]=it.prompt);
+      } catch(e) {
+        aiFailed = true;
+        console.warn('Prompt IA falló, usando local:', e.message);
+      }
+      const b = this.activeBrand();
+      this.creatives = chosen.map(f => {
+        const base = map[f.key] || `${this.creativeInput||'brand visual'}, ${b.styleKeywords||'modern clean brand visual'}, brand palette ${(b.palette||[]).join(' ')||'cohesive colors'}, professional composition, cinematic lighting, high detail${hasText?', clean negative space for text':''}, no text`;
+        return {
+          formatLabel: f.label, size:`${f.w}×${f.h}px`, w:f.w, h:f.h, ratio:f.ratio, aspect:f.aspect,
+          brand: b.name,
+          prompt: `${base} --ar ${f.ratio}`,
+          image:null, imgError:'', rendering:false,
+          text: { headline:this.headline, subtext:this.subtext, cta:this.cta, url:this.ctaUrl },
+        };
+      });
+      this.loading.create = false;
+      if (aiFailed) this.flash('Prompt local (IA texto no disponible)'); else this.flash('Prompts listos');
+      this.logEvent(`Creatividad generada (${chosen.length} formato/s)`);
+      // componer cada creatividad (fondo IA si hay proveedor + texto/CTA)
+      try { await document.fonts.ready; } catch(e){}
+      for (const c of this.creatives) this.buildCreativeImage(c);
+    },
+
+    async buildCreativeImage(c) {
+      const hasText = !!(c.text.headline || c.text.subtext || c.text.cta || c.text.url);
+      if (this.imageProvider === 'none' && !hasText) return; // solo prompt
+      c.rendering = true; c.imgError = '';
+      let bg = null;
+      if (this.imageProvider !== 'none') {
+        try { bg = await this.genImage(c.prompt, c.aspect); }
+        catch(e){ c.imgError = 'Imagen IA: '+e.message; }
+      }
+      try {
+        c.image = await this.composeCreative(c, bg);
+      } catch(e){ c.imgError = (c.imgError? c.imgError+' · ':'') + 'Composición: '+e.message; }
+      c.rendering = false;
+    },
+
+    async genImage(prompt, aspect) {
+      if (this.imageProvider === 'openai') {
+        if (!this.imageKey) throw new Error('falta clave OpenAI');
+        const sizeMap = { square:'1024x1024', portrait:'1024x1536', landscape:'1536x1024' };
+        const res = await fetch('https://api.openai.com/v1/images/generations', {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+this.imageKey },
+          body: JSON.stringify({ model:'gpt-image-1', prompt: prompt.slice(0,30000), size: sizeMap[aspect]||'1024x1024', n:1 }),
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        const d = (data.data||[])[0] || {};
+        if (d.b64_json) return 'data:image/png;base64,'+d.b64_json;
+        if (d.url) return d.url;
+        throw new Error('sin imagen en respuesta');
+      }
+      // gemini
+      const key = this.imageKey || this.textKey;
+      if (!key) throw new Error('falta clave Gemini');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.imageModel}:generateContent`;
+      const res = await fetch(url, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents:[{ parts:[{ text: prompt }] }], generationConfig:{ responseModalities:['TEXT','IMAGE'] } }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      const parts = ((((data.candidates||[])[0]||{}).content)||{}).parts || [];
+      const part = parts.find(p => p.inline_data || p.inlineData);
+      const inl = part && (part.inline_data || part.inlineData);
+      if (inl && inl.data) return 'data:'+(inl.mime_type||inl.mimeType||'image/png')+';base64,'+inl.data;
+      throw new Error('sin imagen (revisa modelo/clave)');
+    },
+
+    // Compositor: fondo (IA o gradiente de marca) + titular + subtítulo + botón CTA + URL
+    composeCreative(c, bgDataUrl) {
+      const b = this.activeBrand();
+      const W = c.w, H = c.h;
+      const palette = (b.palette||[]).filter(Boolean);
+      const accent = this.pickAccent(palette);
+      const draw = (bgImg) => {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        // fondo
+        if (bgImg) {
+          const s = Math.max(W/bgImg.width, H/bgImg.height);
+          const dw = bgImg.width*s, dh = bgImg.height*s;
+          ctx.drawImage(bgImg, (W-dw)/2, (H-dh)/2, dw, dh);
+        } else {
+          const c1 = palette[0] || '#1B1815', c2 = palette[1] || '#13110F';
+          const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,c1); g.addColorStop(1,c2);
+          ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+          const rg = ctx.createRadialGradient(W*0.8,H*0.1,0,W*0.8,H*0.1,W*0.9);
+          rg.addColorStop(0, accent+'55'); rg.addColorStop(1, 'transparent');
+          ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+        }
+        const t = c.text;
+        const hasText = !!(t.headline || t.subtext || t.cta || t.url);
+        // scrim para legibilidad
+        if (hasText) {
+          const sc = ctx.createLinearGradient(0,H*0.35,0,H);
+          sc.addColorStop(0,'rgba(8,7,6,0)'); sc.addColorStop(1,'rgba(8,7,6,0.82)');
+          ctx.fillStyle = sc; ctx.fillRect(0,0,W,H);
+        }
+        // logo arriba-izquierda
+        const pad = Math.round(W*0.07);
+        // textos abajo
+        let y = H - pad;
+        ctx.textBaseline = 'alphabetic';
+        if (t.url) { ctx.font = `500 ${Math.round(W*0.030)}px "Spline Sans", sans-serif`; ctx.fillStyle = 'rgba(244,238,230,0.85)'; ctx.textAlign='left'; ctx.fillText(t.url, pad, y); y -= Math.round(W*0.030)+pad*0.5; }
+        if (t.cta) {
+          const fs = Math.round(W*0.034); ctx.font = `600 ${fs}px "Spline Sans", sans-serif`;
+          const tw = ctx.measureText(t.cta).width; const px = Math.round(fs*0.9), ph = Math.round(fs*0.75);
+          const bw = tw + px*2, bh = fs + ph*2; const bx = pad, by = y - bh;
+          this.roundRect(ctx, bx, by, bw, bh, bh/2); ctx.fillStyle = accent; ctx.fill();
+          ctx.fillStyle = this.contrastColor(accent); ctx.textBaseline='middle'; ctx.fillText(t.cta, bx+px, by+bh/2); ctx.textBaseline='alphabetic';
+          y = by - pad*0.6;
+        }
+        if (t.subtext) {
+          const fs = Math.round(W*0.038); ctx.font = `400 ${fs}px "Spline Sans", sans-serif`; ctx.fillStyle = 'rgba(244,238,230,0.88)';
+          const lines = this.wrapText(ctx, t.subtext, W - pad*2); 
+          for (let k=lines.length-1;k>=0;k--){ ctx.fillText(lines[k], pad, y); y -= fs*1.3; }
+          y -= pad*0.3;
+        }
+        if (t.headline) {
+          const fs = Math.round(W*0.072); ctx.font = `700 ${fs}px "Bricolage Grotesque", sans-serif`; ctx.fillStyle = '#F4EEE6';
+          const lines = this.wrapText(ctx, t.headline, W - pad*2);
+          for (let k=lines.length-1;k>=0;k--){ ctx.fillText(lines[k], pad, y); y -= fs*1.12; }
+        }
+        if (b.logo) {
+          // (logo opcional omitido: el fondo IA + colores de marca ya representan la identidad)
+        }
+        return cv.toDataURL('image/png');
+      };
+      return new Promise((resolve, reject) => {
+        if (bgDataUrl) {
+          const img = new Image();
+          img.onload = ()=>{ try { resolve(draw(img)); } catch(e){ reject(e); } };
+          img.onerror = ()=>{ try { resolve(draw(null)); } catch(e){ reject(e); } };
+          img.src = bgDataUrl;
+        } else {
+          try { resolve(draw(null)); } catch(e){ reject(e); }
+        }
+      });
+    },
+    pickAccent(palette) {
+      if (!palette || !palette.length) return '#FF7A45';
+      let best = palette[0], bestS = -1;
+      for (const hex of palette) {
+        const {s, l} = this.hexToHSL(hex);
+        const score = s*(1 - Math.abs(l-0.5));
+        if (score > bestS) { bestS = score; best = hex; }
+      }
+      return best;
+    },
+    hexToHSL(hex){ const m=hex.replace('#',''); const r=parseInt(m.substr(0,2),16)/255,g=parseInt(m.substr(2,2),16)/255,b=parseInt(m.substr(4,2),16)/255; const mx=Math.max(r,g,b),mn=Math.min(r,g,b); let h,s,l=(mx+mn)/2; if(mx===mn){h=s=0;}else{const d=mx-mn; s=l>0.5?d/(2-mx-mn):d/(mx+mn); switch(mx){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;} h/=6;} return {h,s,l}; },
+    contrastColor(hex){ const m=hex.replace('#',''); const r=parseInt(m.substr(0,2),16),g=parseInt(m.substr(2,2),16),b=parseInt(m.substr(4,2),16); const yiq=(r*299+g*587+b*114)/1000; return yiq>140 ? '#13110F' : '#F4EEE6'; },
+    roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); },
+    wrapText(ctx, text, maxW){ const words=String(text).split(/\s+/); const lines=[]; let line=''; for(const w of words){ const test=line?line+' '+w:w; if(ctx.measureText(test).width>maxW && line){ lines.push(line); line=w; } else line=test; } if(line) lines.push(line); return lines; },
+    downloadImage(c) {
+      if (!c.image) return;
+      const a = document.createElement('a');
+      a.href = c.image;
+      a.download = `${(this.activeBrand().name||'creatividad').replace(/\s+/g,'-').toLowerCase()}-${c.w}x${c.h}.png`;
+      a.click();
+      this.flash('PNG descargado');
+    },
+
+    /* ---------- copy + hashtags ---------- */
+    async genCopy() {
+      this.loading.copy = true; this.copyResult = null;
+      try {
+        const out = await this.callClaude({
+          system: 'Eres copywriter senior de redes sociales. Devuelves SOLO JSON válido.',
+          prompt: `${this.brandContext()} Red: ${this.copyNetwork}. Tema: ${this.copyInput||'novedad de la marca'}.
+Escribe un caption nativo para ${this.copyNetwork} (longitud y estilo propios de esa red, con emojis si encajan y una llamada a la acción).
+Devuelve JSON: {"caption":"...","hashtags":{"broad":["#..","#.."],"niche":["#..","#.."],"brand":["#.."]}}`,
+          json: true,
+        });
+        this.copyResult = out;
+        this.logEvent('Copy generado para '+this.copyNetwork);
+        this.flash('Copy generado');
+      } catch(e){ this.flash('Error: '+e.message); }
+      this.loading.copy = false;
+    },
+    allHashtags() {
+      if (!this.copyResult) return '';
+      const h = this.copyResult.hashtags || {};
+      return [...(h.broad||[]),...(h.niche||[]),...(h.brand||[])].join(' ');
+    },
+
+    /* ---------- library + utils ---------- */
+    saveToLibrary(item) {
+      const entry = { id:'l'+Date.now()+Math.random().toString(36).slice(2,6), brand:this.activeBrand()?.name, ...item };
+      this.library.unshift(entry);
+      const ok = this.persistLibrary();
+      if (ok === false) { this.library.shift(); this.flash('Almacenamiento lleno: no se pudo guardar'); }
+      else this.flash('Guardado en biblioteca');
+    },
+    async saveCreative(c) {
+      let img = c.image || null;
+      if (img) { try { img = await this.shrinkDataUrl(img, 1080, 0.85); } catch(e){} }
+      this.saveToLibrary({ type:'creative', formatLabel:c.formatLabel, prompt:c.prompt, image:img });
+      this.logEvent('Creatividad guardada · '+c.formatLabel);
+    },
+    shrinkDataUrl(dataUrl, maxSide, quality) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const cw = Math.round(img.width*scale), ch = Math.round(img.height*scale);
+          const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          try { resolve(cv.toDataURL('image/jpeg', quality||0.85)); } catch(e){ reject(e); }
+        };
+        img.onerror = () => reject(new Error('no se pudo procesar la imagen'));
+        img.src = dataUrl;
+      });
+    },
+    downloadLibraryImage(it) {
+      if (!it.image) return;
+      const a = document.createElement('a');
+      a.href = it.image;
+      a.download = `${(it.brand||'creatividad').replace(/\s+/g,'-').toLowerCase()}.jpg`;
+      a.click();
+      this.flash('PNG descargado');
+    },
+    copy(text) {
+      navigator.clipboard?.writeText(text).then(()=>this.flash('Copiado')).catch(()=>{
+        const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); this.flash('Copiado'); }catch(_){}
+        document.body.removeChild(ta);
+      });
+    },
+    flash(msg) { this.toast = msg; clearTimeout(this._t); this._t = setTimeout(()=>this.toast='', 1800); },
+  };
+}
+</script>
+</body>
+</html>

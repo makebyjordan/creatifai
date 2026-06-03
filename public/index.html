@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CreatifAI Studio</title>
+
+<!-- Favicon e iconos de marca (CreatifAI) -->
+<link rel="icon" href="/brand/favicon/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/brand/favicon/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/brand/site.webmanifest">
+<meta name="theme-color" content="#0B4EAE">
+
+<!-- Open Graph / redes -->
+<meta property="og:title" content="CreatifAI Studio">
+<meta property="og:image" content="/brand/social/creatifai-og-image-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/brand/social/creatifai-og-image-1200x630.png">
+
+<!-- Tailwind (Play CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Alpine.js -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.13.10/cdn.min.js"></script>
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Spline+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:    '#1C1B36',
+          ink2:   '#252449',
+          ink3:   '#2D2C55',
+          line:   '#3C3B66',
+          ember:  '#35D0C4',
+          ember2: '#7CEBE0',
+          gold:   '#F5C84B',
+          cream:  '#ECEBFA',
+          muted:  '#9695C6',
+        },
+        fontFamily: {
+          display: ['"Bricolage Grotesque"', 'serif'],
+          body:    ['"Spline Sans"', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  :root { color-scheme: dark; }
+  html, body { background: #8B88E6; }
+  body { font-family: "Spline Sans", sans-serif; }
+  .font-display { font-family: "Bricolage Grotesque", serif; }
+
+  /* Fondo lavanda (referencia) con blooms suaves */
+  .bg-aurora {
+    background:
+      radial-gradient(1100px 600px at 18% -12%, #A6A3F0, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #7E7BD8, transparent 55%),
+      linear-gradient(160deg, #9C99EC, #7A77D4);
+  }
+  /* Panel flotante (la "tarjeta" oscura sobre el lavanda) */
+  .app-shell {
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(53,208,196,.10), transparent 55%),
+      #1C1B36;
+    box-shadow: 0 40px 80px -30px rgba(20,18,50,.7), 0 2px 0 rgba(255,255,255,.04) inset;
+  }
+  .card {
+    background: linear-gradient(180deg, #2A2950, #242347);
+    border: 1px solid rgba(255,255,255,.06);
+    box-shadow: 0 14px 32px -20px rgba(0,0,0,.65);
+  }
+  .btn-ember {
+    background: linear-gradient(180deg,#46DCD0,#22B7AC);
+    box-shadow: 0 8px 24px -8px rgba(53,208,196,.55), inset 0 1px 0 rgba(255,255,255,.3);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .btn-ember:hover { transform: translateY(-1px); filter:brightness(1.05); box-shadow:0 12px 30px -8px rgba(53,208,196,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+  .btn-ghost { border:1px solid #3C3B66; transition: all .15s ease; }
+  .btn-ghost:hover { border-color:#35D0C4; color:#7CEBE0; }
+  .nav-item { transition: all .14s ease; border-radius:14px; margin:3px 12px; }
+  .nav-item:hover { background:#2D2C55; color:#ECEBFA; }
+  .nav-item.active { background: linear-gradient(90deg, rgba(53,208,196,.22), rgba(53,208,196,.05)); color:#7CEBE0; box-shadow: inset 0 0 0 1px rgba(53,208,196,.4); }
+
+  /* Tarjetas de estadística con gradiente 3D (referencia) */
+  .stat { border-radius: 22px; color:#fff; box-shadow: 0 18px 40px -18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25); position:relative; overflow:hidden; }
+  .stat::after { content:""; position:absolute; right:-30px; top:-30px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.16); filter:blur(6px); }
+  .stat-magenta { background: linear-gradient(135deg,#E94FA1,#B23CD0); }
+  .stat-blue    { background: linear-gradient(135deg,#5BA0F2,#4361EE); }
+  .stat-orange  { background: linear-gradient(135deg,#FFB14D,#FF7A45); }
+
+  .fade-up { animation: fadeUp .5s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(10px) } to { opacity:1; transform:none } }
+  .spin { animation: sp 1s linear infinite; } @keyframes sp { to { transform: rotate(360deg) } }
+  ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:#3C3B66;border-radius:8px} ::-webkit-scrollbar-track{background:transparent}
+  textarea, input, select { color-scheme: dark; }
+  [x-cloak]{ display:none !important; }
+  .chip { transition: all .12s ease; }
+</style>
+</head>
+
+<body class="bg-aurora text-cream h-[100dvh] overflow-hidden antialiased p-0 lg:p-6">
+<div x-data="app()" x-init="init()" x-cloak class="app-shell relative z-10 flex w-full max-w-[1440px] mx-auto rounded-none lg:rounded-[28px] overflow-hidden h-[100dvh] lg:h-[calc(100dvh-3rem)]">
+
+  <!-- ============ PANTALLA DE LOGIN ============ -->
+  <div x-show="needsLogin" x-cloak class="absolute inset-0 z-[60] grid place-items-center bg-ink p-6 overflow-y-auto">
+    <div class="card rounded-3xl w-full max-w-sm p-8 text-center space-y-5 bg-ink2">
+      <img src="/brand/icon/logo_cerebro_creatifai_1x1_alta_calidad-removebg-preview.png"
+        alt="CreatifAI" class="h-16 w-16 object-contain mx-auto">
+      <div>
+        <img src="/brand/logo/creatifai_logo_alta_calidad-removebg-preview.png"
+          alt="Creatifai" class="h-8 object-contain mx-auto">
+        <p class="text-sm text-muted mt-2">Entra para acceder a tus marcas y creatividades.</p>
+      </div>
+      <a href="/auth/google"
+        class="btn-ember text-ink font-semibold rounded-xl px-4 py-3 text-sm w-full inline-flex items-center justify-center gap-2.5">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#1C1B36" d="M21.35 11.1H12v3.2h5.35c-.25 1.6-1.85 4.7-5.35 4.7-3.22 0-5.85-2.67-5.85-5.95S8.78 7.1 12 7.1c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.72 4.6 14.6 3.7 12 3.7 6.97 3.7 2.9 7.77 2.9 13.05S6.97 22.4 12 22.4c4.93 0 8.2-3.46 8.2-8.34 0-.56-.06-.98-.15-1.4l.3-.56z"/></svg>
+        Entrar con Google
+      </a>
+      <p class="text-[11px] text-muted">Solo los correos autorizados como usuarios de prueba pueden entrar mientras la app está en modo prueba.</p>
+    </div>
+  </div>
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="w-64 shrink-0 border-r border-line bg-ink2/50 backdrop-blur flex-col hidden md:flex">
+    <div class="px-5 py-5 border-b border-line flex items-center gap-2.5">
+      <img src="/brand/icon/logo_cerebro_creatifai_1x1_alta_calidad-removebg-preview.png"
+        alt="CreatifAI" class="h-10 w-10 object-contain shrink-0">
+      <img src="/brand/logo/creatifai_logo_alta_calidad-removebg-preview.png"
+        alt="Creatifai" class="h-6 object-contain">
+    </div>
+
+    <nav class="flex-1 py-3 text-sm">
+      <template x-for="item in nav" :key="item.id">
+        <button @click="view=item.id"
+          class="nav-item w-full text-left px-5 py-2.5 flex items-center gap-3 text-muted"
+          :class="view===item.id && 'active'">
+          <span x-html="item.icon" class="opacity-90"></span>
+          <span x-text="item.label"></span>
+        </button>
+      </template>
+    </nav>
+
+    <div class="p-4 border-t border-line">
+      <div class="text-[11px] text-muted mb-1">Marca activa</div>
+      <select x-model="activeBrandId" @change="onBrandSwitch()"
+        class="w-full bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember">
+        <option value="" disabled>— sin marca —</option>
+        <template x-for="b in brands" :key="b.id"><option :value="b.id" x-text="b.name"></option></template>
+      </select>
+    </div>
+
+    <!-- usuario / sesión (solo si el login está activo) -->
+    <div x-show="me.authEnabled && me.user" class="p-4 border-t border-line flex items-center gap-3">
+      <div class="h-8 w-8 rounded-full bg-ink3 border border-line grid place-items-center text-xs font-semibold text-ember2"
+        x-text="(me.user?.name||'?').trim().charAt(0).toUpperCase()"></div>
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-medium truncate" x-text="me.user?.name"></div>
+        <div class="text-[10px] text-muted truncate" x-text="me.user?.email"></div>
+      </div>
+      <button @click="logout()" title="Cerrar sesión" class="text-muted hover:text-ember shrink-0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="flex-1 min-w-0 flex flex-col">
+
+    <!-- topbar (mobile nav + status) -->
+    <header class="border-b border-line bg-ink2/40 backdrop-blur px-5 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <select x-model="view" class="md:hidden bg-ink3 border border-line rounded-lg px-2 py-1.5 text-sm">
+          <template x-for="item in nav" :key="item.id"><option :value="item.id" x-text="item.label"></option></template>
+        </select>
+        <h1 class="font-display font-semibold text-lg md:text-xl truncate" x-text="navLabel()"></h1>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full border border-line text-muted hidden sm:inline" x-text="activeBrand() ? activeBrand().name : 'Sin marca'"></span>
+        <span class="px-2.5 py-1 rounded-full border"
+          :class="textReady() ? 'border-ember/50 text-ember2' : 'border-red-500/40 text-red-400'"
+          x-text="textReady() ? ('IA: '+textProvider) : 'IA sin clave'"></span>
+        <span class="px-2.5 py-1 rounded-full border"
+          :class="imageProvider!=='none' ? 'border-ember/50 text-ember2' : 'border-line text-muted'"
+          x-text="imageProvider==='openai' ? 'IMG: OpenAI' : imageProvider==='gemini' ? 'IMG: Gemini' : 'Solo prompt'"></span>
+        <button x-show="me.user" @click="logout()" title="Cerrar sesión"
+          class="btn-ghost rounded-full px-2.5 py-1 text-muted inline-flex items-center gap-1.5 shrink-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          <span class="hidden sm:inline">Salir</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-5 md:p-8 max-w-5xl w-full mx-auto">
+
+      <!-- ================= MARCAS ================= -->
+      <section x-show="view==='brands'" class="fade-up space-y-6">
+        <!-- tarjetas de estadística -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="stat stat-magenta p-5">
+            <div class="text-4xl font-display font-bold" x-text="brands.length"></div>
+            <div class="text-sm/5 opacity-90 mt-1">Marcas activas</div>
+            <div class="text-[11px] opacity-70 mt-2" x-text="brands.length ? 'Gestionando '+brands.length+' marca(s)' : 'Crea tu primera marca'"></div>
+          </div>
+          <div class="stat stat-blue p-5">
+            <div class="text-4xl font-display font-bold" x-text="library.filter(x=>x.type==='creative').length"></div>
+            <div class="text-sm/5 opacity-90 mt-1">Creatividades guardadas</div>
+            <div class="text-[11px] opacity-70 mt-2">En tu biblioteca</div>
+          </div>
+          <div class="stat stat-orange p-5">
+            <div class="text-4xl font-display font-bold" x-text="totalPlanned()"></div>
+            <div class="text-sm/5 opacity-90 mt-1">Ideas planificadas</div>
+            <div class="text-[11px] opacity-70 mt-2">En tus calendarios</div>
+          </div>
+        </div>
+
+        <div class="flex items-end justify-between flex-wrap gap-3">
+          <p class="text-muted text-sm max-w-lg">Crea una marca. <b class="text-cream">Existente</b>: sube logo + publicaciones para preservar el estilo. <b class="text-cream">Nueva</b>: solo el logo y generamos todo el marketing.</p>
+          <button @click="newBrandModal=true" class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm">+ Nueva marca</button>
+        </div>
+
+        <div x-show="brands.length===0" class="card rounded-2xl p-10 text-center text-muted">
+          Todavía no hay marcas. Crea la primera para empezar.
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <template x-for="b in brands" :key="b.id">
+            <div class="card rounded-2xl p-4 hover:border-ember/40 transition cursor-pointer"
+                 @click="activeBrandId=b.id; onBrandSwitch(); view='kit'">
+              <div class="flex items-center gap-3 mb-3">
+                <img :src="b.logo" class="h-12 w-12 rounded-lg object-contain bg-ink3 border border-line" x-show="b.logo">
+                <div class="h-12 w-12 rounded-lg bg-ink3 border border-line grid place-items-center text-muted" x-show="!b.logo">?</div>
+                <div class="min-w-0">
+                  <div class="font-display font-semibold truncate" x-text="b.name"></div>
+                  <div class="text-[11px] text-muted" x-text="b.type==='existing'?'Marca existente':'Marca nueva'"></div>
+                </div>
+              </div>
+              <div class="flex gap-1.5 mb-3">
+                <template x-for="c in (b.palette||[]).slice(0,6)" :key="c">
+                  <span class="h-5 flex-1 rounded" :style="`background:${c}`"></span>
+                </template>
+                <span x-show="!(b.palette||[]).length" class="text-[11px] text-muted">sin paleta aún</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-muted" x-text="(b.posts||[]).length + ' piezas'"></span>
+                <button @click.stop="deleteBrand(b.id)" class="text-muted hover:text-ember">eliminar</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ================= BRAND KIT ================= -->
+      <section x-show="view==='kit'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona o crea una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-6">
+            <div class="grid md:grid-cols-3 gap-5">
+              <div class="card rounded-2xl p-5">
+                <div class="text-xs text-muted mb-2">Logo</div>
+                <img :src="activeBrand().logo" x-show="activeBrand().logo" class="w-full aspect-square object-contain rounded-xl bg-ink3 border border-line p-3">
+                <div x-show="!activeBrand().logo" class="aspect-square rounded-xl bg-ink3 border border-line grid place-items-center text-muted text-sm">Sin logo</div>
+              </div>
+
+              <div class="card rounded-2xl p-5 md:col-span-2 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs text-muted">Paleta extraída</div>
+                  <button @click="extractPalette()" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Re-extraer del logo</button>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                  <template x-for="c in activeBrand().palette" :key="c">
+                    <div class="text-center">
+                      <span class="block h-12 w-12 rounded-lg border border-line" :style="`background:${c}`"></span>
+                      <span class="text-[10px] text-muted" x-text="c"></span>
+                    </div>
+                  </template>
+                  <span x-show="!activeBrand().palette.length" class="text-sm text-muted">Sube un logo y pulsa “Re-extraer”.</span>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label class="text-xs text-muted">Tono de voz</label>
+                    <input x-model="activeBrand().tone" @change="persist()" placeholder="cercano, experto, aspiracional…"
+                      class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember">
+                  </div>
+                  <div>
+                    <label class="text-xs text-muted">Estilo visual (keywords)</label>
+                    <input x-model="activeBrand().styleKeywords" @change="persist()" placeholder="minimalista, fondos claros, sombras suaves…"
+                      class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember">
+                  </div>
+                </div>
+
+                <button @click="analyzeBrand()" :disabled="loading.analyze || !activeBrand().logo"
+                  class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                  <span x-show="loading.analyze" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                  Analizar logo con IA → sugerir tono y estilo
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= ESTRATEGIA ================= -->
+      <section x-show="view==='strategy'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="card rounded-2xl p-5 space-y-3">
+              <label class="text-xs text-muted">Sector / qué ofrece la marca</label>
+              <textarea x-model="strategyInput" rows="2" placeholder="Ej: cafetería de especialidad en Madrid, público joven urbano, valores de sostenibilidad…"
+                class="w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember"></textarea>
+              <button @click="genStrategy()" :disabled="loading.strategy"
+                class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                <span x-show="loading.strategy" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                Generar estrategia + calendario
+              </button>
+            </div>
+
+            <!-- Estrategias guardadas -->
+            <template x-if="(activeBrand().strategies||[]).length">
+              <div class="card rounded-2xl p-5">
+                <div class="font-display font-semibold mb-3 text-ember2">Estrategias guardadas</div>
+                <div class="space-y-2">
+                  <template x-for="(s,i) in activeBrand().strategies" :key="s.id">
+                    <div class="flex items-center justify-between gap-3 bg-ink3 border border-line rounded-lg px-3 py-2">
+                      <div class="min-w-0">
+                        <div class="text-sm truncate" x-text="s.name"></div>
+                        <div class="text-[11px] text-muted" x-text="s.date"></div>
+                      </div>
+                      <div class="flex gap-1.5 shrink-0">
+                        <button @click="loadStrategy(s)" class="btn-ghost rounded-lg px-2.5 py-1 text-xs text-muted">Cargar</button>
+                        <button @click="planFromSaved(s)" class="btn-ghost rounded-lg px-2.5 py-1 text-xs text-muted">→ Calendario</button>
+                        <button @click="deleteSavedStrategy(i)" class="text-muted hover:text-ember text-xs px-1">✕</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <template x-if="strategy">
+              <div class="space-y-5 fade-up">
+                <div class="flex flex-wrap gap-2">
+                  <button @click="saveStrategy()" class="btn-ember text-ink font-semibold rounded-xl px-4 py-2 text-sm">Guardar estrategia</button>
+                  <button @click="addStrategyToPlanner()" class="btn-ghost rounded-xl px-4 py-2 text-sm text-muted">Añadir calendario al planificador →</button>
+                </div>
+                <div class="grid md:grid-cols-2 gap-5">
+                  <div class="card rounded-2xl p-5">
+                    <div class="font-display font-semibold mb-2 text-ember2">Posicionamiento</div>
+                    <p class="text-sm text-cream/90" x-text="strategy.positioning"></p>
+                  </div>
+                  <div class="card rounded-2xl p-5">
+                    <div class="font-display font-semibold mb-2 text-ember2">Buyer persona</div>
+                    <p class="text-sm text-cream/90" x-text="strategy.persona"></p>
+                  </div>
+                </div>
+                <div class="card rounded-2xl p-5">
+                  <div class="font-display font-semibold mb-3 text-ember2">Pilares de contenido</div>
+                  <div class="flex gap-2 flex-wrap">
+                    <template x-for="p in strategy.pillars" :key="p">
+                      <span class="chip px-3 py-1.5 rounded-full bg-ink3 border border-line text-sm" x-text="p"></span>
+                    </template>
+                  </div>
+                </div>
+                <div class="card rounded-2xl p-5">
+                  <div class="font-display font-semibold mb-3 text-ember2">Calendario sugerido</div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                      <thead class="text-muted text-xs border-b border-line">
+                        <tr><th class="text-left py-2 pr-3">Día</th><th class="text-left pr-3">Red</th><th class="text-left pr-3">Formato</th><th class="text-left">Idea</th></tr>
+                      </thead>
+                      <tbody>
+                        <template x-for="(r,i) in strategy.calendar" :key="i">
+                          <tr class="border-b border-line/60">
+                            <td class="py-2 pr-3 whitespace-nowrap text-muted" x-text="r.day"></td>
+                            <td class="pr-3 text-ember2" x-text="r.network"></td>
+                            <td class="pr-3 text-muted" x-text="r.format"></td>
+                            <td class="py-2" x-text="r.idea"></td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= CALENDARIO / PLANIFICADOR ================= -->
+      <section x-show="view==='planner'" class="fade-up space-y-5">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <p class="text-muted text-sm">Tu planificador de contenidos. Vuelca aquí los calendarios de tus estrategias y trabájalos: fecha, estado y genera el copy o la creatividad de cada idea.</p>
+              <div class="flex gap-2">
+                <button @click="exportPlanCSV()" :disabled="!(activeBrand().plan||[]).length" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted disabled:opacity-40">Exportar CSV</button>
+                <button @click="clearPlan()" :disabled="!(activeBrand().plan||[]).length" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted disabled:opacity-40">Vaciar</button>
+              </div>
+            </div>
+
+            <div x-show="!(activeBrand().plan||[]).length" class="card rounded-2xl p-10 text-center text-muted">
+              Vacío. Ve a <b class="text-cream">Estrategia</b>, genera una y pulsa “Añadir calendario al planificador”.
+            </div>
+
+            <div class="grid gap-3">
+              <template x-for="(p,i) in (activeBrand().plan||[])" :key="p.id">
+                <div class="card rounded-2xl p-4 fade-up"
+                     :class="p.status==='publicado' && 'opacity-60'">
+                  <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="flex items-center gap-2 shrink-0">
+                      <input type="date" x-model="p.date" @change="persist()"
+                        class="bg-ink3 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-ember">
+                      <select x-model="p.status" @change="persist()"
+                        class="bg-ink3 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-ember"
+                        :class="p.status==='publicado'?'text-ember2':p.status==='programado'?'text-gold':'text-muted'">
+                        <option value="pendiente">Pendiente</option>
+                        <option value="programado">Programado</option>
+                        <option value="publicado">Publicado</option>
+                      </select>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs"><span class="text-ember2" x-text="p.network"></span> <span class="text-muted" x-text="'· '+p.format"></span></div>
+                      <div class="text-sm" x-text="p.idea"></div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0 flex-wrap">
+                      <button @click="sendIdeaToCopy(p)" class="btn-ghost rounded-lg px-2.5 py-1.5 text-xs text-muted">→ Copy</button>
+                      <button @click="sendIdeaToCreative(p)" class="btn-ghost rounded-lg px-2.5 py-1.5 text-xs text-muted">→ Creatividad</button>
+                      <button @click="deletePlanItem(i)" class="text-muted hover:text-ember text-xs px-1.5">✕</button>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= CALENDARIO VISUAL ================= -->
+      <section x-show="view==='calendar'" class="fade-up space-y-5">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <button @click="prevMonth()" class="btn-ghost rounded-lg w-9 h-9 grid place-items-center text-muted">‹</button>
+                <div class="font-display font-semibold text-lg min-w-[180px] text-center" x-text="monthLabel()"></div>
+                <button @click="nextMonth()" class="btn-ghost rounded-lg w-9 h-9 grid place-items-center text-muted">›</button>
+              </div>
+              <button @click="goToday()" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted">Hoy</button>
+            </div>
+
+            <!-- leyenda -->
+            <div class="flex gap-3 text-[11px] text-muted">
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-muted"></span>Pendiente</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-gold"></span>Programado</span>
+              <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-ember"></span>Publicado</span>
+            </div>
+
+            <div class="card rounded-2xl p-3 sm:p-4">
+              <div class="grid grid-cols-7 gap-1 mb-1 text-[11px] text-muted text-center">
+                <template x-for="d in ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']" :key="d"><div x-text="d"></div></template>
+              </div>
+              <div class="grid grid-cols-7 gap-1">
+                <template x-for="(cell,i) in calCells()" :key="i">
+                  <div class="min-h-[88px] rounded-lg border p-1.5 text-left"
+                       :class="cell ? (cell.isToday ? 'border-ember bg-ember/10' : 'border-line bg-ink3/40') : 'border-transparent'">
+                    <template x-if="cell">
+                      <div class="h-full flex flex-col">
+                        <div class="text-[11px] mb-1" :class="cell.isToday ? 'text-ember2 font-semibold' : 'text-muted'" x-text="cell.day"></div>
+                        <div class="flex-1 space-y-1 overflow-y-auto">
+                          <template x-for="(it,k) in cell.items" :key="k">
+                            <button @click="view='planner'"
+                              class="w-full text-left rounded px-1.5 py-1 text-[10px] leading-tight truncate"
+                              :class="it.status==='publicado' ? 'bg-ember/25 text-ember2' : it.status==='programado' ? 'bg-gold/20 text-gold' : 'bg-ink3 text-cream/80 border border-line'"
+                              :title="it.network+' · '+it.format+': '+it.idea"
+                              x-text="it.network+': '+it.idea"></button>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <!-- sin fecha -->
+            <template x-if="undatedItems().length">
+              <div class="card rounded-2xl p-4">
+                <div class="text-sm text-muted mb-2">Sin fecha asignada (ponles fecha en <b class="text-cream">CalendarioGest</b> para verlas en el calendario):</div>
+                <div class="flex flex-wrap gap-2">
+                  <template x-for="(it,k) in undatedItems()" :key="k">
+                    <button @click="view='planner'" class="chip rounded-full px-3 py-1.5 text-xs bg-ink3 border border-line text-cream/80" x-text="it.network+': '+it.idea"></button>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= CREATIVIDADES ================= -->
+      <section x-show="view==='create'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="card rounded-2xl p-5 space-y-4">
+              <div>
+                <label class="text-xs text-muted">Objetivo / concepto del fondo</label>
+                <input x-model="creativeInput" placeholder="Ej: lanzamiento del nuevo latte de temporada, tono otoñal"
+                  class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              </div>
+
+              <!-- Imágenes de marca (máx 3): logo / texto de marca / fondo -->
+              <div class="rounded-xl border border-line bg-ink3/40 p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-medium text-cream">Imágenes de marca <span class="text-muted font-normal">(máx. 3)</span></div>
+                    <div class="text-[11px] text-muted">La IA las usará al generar: logo, texto de marca y/o fondo. Se guardan para esta marca.</div>
+                  </div>
+                  <label class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted cursor-pointer shrink-0"
+                    :class="(activeBrand()?.brandImages?.length||0) >= 3 && 'opacity-40 pointer-events-none'">
+                    + Añadir
+                    <input type="file" accept="image/*" multiple class="hidden" @change="addBrandImages($event)">
+                  </label>
+                </div>
+                <div x-show="(activeBrand()?.brandImages?.length||0)" class="grid grid-cols-3 gap-2">
+                  <template x-for="(bi,i) in activeBrand()?.brandImages||[]" :key="i">
+                    <div class="rounded-lg border border-line bg-ink2 p-2 space-y-1.5">
+                      <div class="relative">
+                        <img :src="bi.image" class="w-full h-20 object-contain rounded bg-ink3">
+                        <button @click="removeBrandImage(i)" class="absolute -top-1.5 -right-1.5 h-5 w-5 grid place-items-center rounded-full bg-ink border border-line text-muted hover:text-ember text-xs">×</button>
+                      </div>
+                      <select :value="bi.role" @change="setBrandRole(i, $event.target.value)"
+                        class="w-full bg-ink3 border border-line rounded px-1.5 py-1 text-[11px] focus:outline-none focus:border-ember">
+                        <option value="logo">Logo</option>
+                        <option value="text">Texto de marca</option>
+                        <option value="background">Fondo</option>
+                      </select>
+                    </div>
+                  </template>
+                </div>
+              </div>
+
+              <!-- Referencias de diseño (opcional, máx 3) -->
+              <div class="rounded-xl border border-line bg-ink3/40 p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-medium text-cream">Referencias de diseño <span class="text-muted font-normal">(opcional · máx. 3)</span></div>
+                    <div class="text-[11px] text-muted">Capturas o creatividades de otros como inspiración de estilo. La IA imita el look, no copia su texto.</div>
+                  </div>
+                  <label class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted cursor-pointer shrink-0"
+                    :class="(activeBrand()?.refImages?.length||0) >= 3 && 'opacity-40 pointer-events-none'">
+                    + Añadir
+                    <input type="file" accept="image/*" multiple class="hidden" @change="addRefImages($event)">
+                  </label>
+                </div>
+                <div x-show="(activeBrand()?.refImages?.length||0)" class="grid grid-cols-3 gap-2">
+                  <template x-for="(r,i) in activeBrand()?.refImages||[]" :key="i">
+                    <div class="relative">
+                      <img :src="r" class="w-full h-20 object-cover rounded-lg border border-line bg-ink3">
+                      <button @click="removeRefImage(i)" class="absolute -top-1.5 -right-1.5 h-5 w-5 grid place-items-center rounded-full bg-ink border border-line text-muted hover:text-ember text-xs">×</button>
+                    </div>
+                  </template>
+                </div>
+                <template x-if="imageProvider==='none' && ((activeBrand()?.brandImages?.length||0) || (activeBrand()?.refImages?.length||0))">
+                  <p class="text-[11px]" :class="(aiKeys.gemini||aiKeys.openai) ? 'text-ember2' : 'text-gold'">
+                    <span x-show="aiKeys.gemini||aiKeys.openai">Al generar se activará el motor de imágenes automáticamente para componer con tus imágenes.</span>
+                    <span x-show="!(aiKeys.gemini||aiKeys.openai)">Para usar estas imágenes hace falta una clave de Gemini u OpenAI en el servidor (.env).</span>
+                  </p>
+                </template>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs text-muted">Titular en la imagen</label>
+                  <input x-model="headline" placeholder="Ej: Software a tu medida, sin límites"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">Subtítulo (opcional)</label>
+                  <input x-model="subtext" placeholder="Ej: Ágil, escalable y 100% adaptado"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">Botón CTA (opcional)</label>
+                  <input x-model="cta" placeholder="Ej: Solicita una demo"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">URL bajo el botón (opcional)</label>
+                  <input x-model="ctaUrl" placeholder="Ej: tudominio.com"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+              </div>
+              <div>
+                <label class="text-xs text-muted block mb-2">Formatos (elige uno o varios)</label>
+                <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  <template x-for="f in formatList" :key="f.key">
+                    <button @click="toggleFormat(f.key)"
+                      class="chip text-left rounded-xl px-3 py-2.5 border text-sm"
+                      :class="selectedFormats.includes(f.key) ? 'border-ember bg-ember/10 text-ember2' : 'border-line bg-ink3 text-cream/80'">
+                      <div class="font-medium" x-text="f.label"></div>
+                      <div class="text-[11px] text-muted" x-text="`${f.w}×${f.h}px · ${f.ratio}`"></div>
+                    </button>
+                  </template>
+                </div>
+              </div>
+              <button @click="genCreatives()" :disabled="loading.create || !selectedFormats.length"
+                class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                <span x-show="loading.create" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                <span x-text="(imageProvider!=='none' || (((activeBrand()?.brandImages?.length||0)||(activeBrand()?.refImages?.length||0)) && (aiKeys.gemini||aiKeys.openai))) ? 'Generar creatividad con imagen IA' : 'Generar creatividad (texto+CTA) + prompt'"></span>
+              </button>
+              <p class="text-[11px] text-muted" x-show="imageProvider==='none' && !((activeBrand()?.brandImages?.length||0)||(activeBrand()?.refImages?.length||0))">El fondo se compone con los colores de tu marca. Para fondos con IA, sube imágenes de marca o elige proveedor de imágenes en Ajustes.</p>
+            </div>
+
+            <div class="space-y-4">
+              <template x-for="(c,i) in creatives" :key="i">
+                <div class="card rounded-2xl p-5 fade-up">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="font-display font-semibold text-ember2" x-text="c.formatLabel"></div>
+                    <span class="text-xs text-muted" x-text="c.size"></span>
+                  </div>
+                  <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <div class="text-xs text-muted mb-1">Prompt del fondo (pégalo en Midjourney / DALL·E)</div>
+                      <pre class="bg-ink3 border border-line rounded-lg p-3 text-[13px] whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto" x-text="c.prompt"></pre>
+                      <div class="flex gap-2 mt-2 flex-wrap">
+                        <button @click="copy(c.prompt)" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Copiar prompt</button>
+                        <button x-show="c.image" @click="saveCreativeToMedia(c)" class="btn-ember text-ink font-semibold rounded-lg px-3 py-1.5 text-xs">Guardar en Media</button>
+                        <button @click="saveCreative(c)" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Guardar en biblioteca</button>
+                        <button @click="addCreativeToPosts(c)" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Añadir a publicaciones</button>
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                      <template x-if="c.image">
+                        <img :src="c.image" class="w-full rounded-lg border border-line object-contain bg-ink3" :style="`aspect-ratio:${c.w}/${c.h}`">
+                      </template>
+                      <template x-if="!c.image && c.rendering">
+                        <div class="grid place-items-center text-muted text-sm rounded-lg border border-dashed border-line" :style="`aspect-ratio:${c.w}/${c.h}`">
+                          <span class="inline-flex items-center gap-2"><span class="h-4 w-4 border-2 border-muted/40 border-t-ember rounded-full spin"></span> Componiendo…</span>
+                        </div>
+                      </template>
+                      <template x-if="!c.image && !c.rendering">
+                        <div class="grid place-items-center text-center text-muted text-xs rounded-lg border border-dashed border-line p-4" :style="`aspect-ratio:${c.w}/${c.h}`" x-text="c.imgError || 'Sin previsualización'"></div>
+                      </template>
+                      <button x-show="c.image" @click="downloadImage(c)" class="btn-ember text-ink font-semibold rounded-lg px-3 py-2 text-xs">Descargar PNG</button>
+                      <p class="text-[11px] text-muted" x-show="c.imgError && c.image" x-text="'Aviso: '+c.imgError"></p>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= COPYS & HASHTAGS ================= -->
+      <section x-show="view==='copy'" class="fade-up space-y-6">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca primero.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-5">
+            <div class="card rounded-2xl p-5 space-y-4">
+              <div class="grid sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="text-xs text-muted">Tema de la publicación</label>
+                  <input x-model="copyInput" placeholder="Ej: promoción 2x1 fines de semana de octubre"
+                    class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                </div>
+                <div>
+                  <label class="text-xs text-muted">Red social</label>
+                  <select x-model="copyNetwork" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+                    <template x-for="n in networks" :key="n.id"><option :value="n.label" x-text="n.label"></option></template>
+                  </select>
+                </div>
+              </div>
+              <button @click="genCopy()" :disabled="loading.copy"
+                class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                <span x-show="loading.copy" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                Generar copy + hashtags
+              </button>
+            </div>
+
+            <template x-if="copyResult">
+              <div class="card rounded-2xl p-5 fade-up space-y-4">
+                <div>
+                  <div class="text-xs text-muted mb-1" x-text="`Caption · ${copyNetwork}`"></div>
+                  <pre class="bg-ink3 border border-line rounded-lg p-3 text-sm whitespace-pre-wrap leading-relaxed" x-text="copyResult.caption"></pre>
+                </div>
+                <div class="grid sm:grid-cols-3 gap-3">
+                  <template x-for="grp in [['Amplios','broad'],['Nicho','niche'],['Marca','brand']]" :key="grp[1]">
+                    <div>
+                      <div class="text-[11px] text-muted mb-1" x-text="grp[0]"></div>
+                      <div class="flex gap-1.5 flex-wrap">
+                        <template x-for="h in (copyResult.hashtags[grp[1]]||[])" :key="h">
+                          <span class="text-[12px] px-2 py-0.5 rounded bg-ink3 border border-line text-ember2" x-text="h"></span>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <div class="flex gap-2">
+                  <button @click="copy(copyResult.caption + '\n\n' + allHashtags())" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Copiar todo</button>
+                  <button @click="saveToLibrary({type:'copy', network:copyNetwork, caption:copyResult.caption, hashtags:allHashtags()})" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Guardar en biblioteca</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= BIBLIOTECA ================= -->
+      <section x-show="view==='library'" class="fade-up space-y-5">
+        <div x-show="library.length===0" class="card rounded-2xl p-10 text-center text-muted">Biblioteca vacía. Guarda creatividades o copys para verlos aquí.</div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <template x-for="(it,i) in library" :key="it.id">
+            <div :id="'lib-'+it.id" class="card rounded-2xl p-4 fade-up transition"
+              :class="highlightLib===it.id && 'ring-2 ring-ember shadow-[0_0_0_4px_rgba(53,208,196,.15)]'">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs px-2 py-0.5 rounded-full border border-line text-ember2" x-text="it.type==='creative'?'Creatividad':'Copy'"></span>
+                <button @click="removeLibraryItem(i)" class="text-muted hover:text-ember text-xs">eliminar</button>
+              </div>
+              <div class="text-xs text-muted mb-2" x-text="(it.brand||'') + ' · ' + (it.formatLabel || it.network || '')"></div>
+              <template x-if="it.image">
+                <div class="space-y-2 mb-2">
+                  <img :src="it.image" class="w-full max-w-[220px] mx-auto rounded-lg border border-line bg-ink3">
+                  <button @click="downloadLibraryImage(it)" class="btn-ember text-ink font-semibold rounded-lg px-3 py-1.5 text-xs w-full">Descargar PNG</button>
+                </div>
+              </template>
+              <pre x-show="it.prompt || it.caption" class="bg-ink3 border border-line rounded-lg p-3 text-[12px] whitespace-pre-wrap max-h-40 overflow-y-auto" x-text="it.prompt || (it.caption + '\n\n' + (it.hashtags||''))"></pre>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button x-show="it.prompt || it.caption" @click="copy(it.prompt || (it.caption + '\n\n' + (it.hashtags||'')))" class="btn-ghost rounded-lg px-3 py-1.5 text-xs text-muted">Copiar texto</button>
+                <button @click="sendLibraryItemToPosts(it)" class="btn-ember text-ink font-semibold rounded-lg px-3 py-1.5 text-xs">Enviar a publicaciones</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ================= MEDIA ================= -->
+      <section x-show="view==='media'" class="fade-up space-y-5">
+        <p class="text-muted text-sm">Tus creatividades guardadas como imágenes. Desde aquí puedes <b class="text-cream">enlazar</b> una a una publicación; al publicar saldrá completa (imagen + textos).</p>
+        <div x-show="media.length===0" class="card rounded-2xl p-10 text-center text-muted">
+          Media vacío. En <b class="text-cream">Creatividades</b>, genera una y pulsa <b class="text-ember2">Guardar en Media</b>.
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <template x-for="m in media" :key="m.id">
+            <div class="card rounded-2xl p-3 space-y-2 fade-up">
+              <div class="relative">
+                <img :src="m.image" class="w-full aspect-square object-cover rounded-lg border border-line bg-ink3">
+                <button @click="deleteMediaItem(m.id)" class="absolute top-1.5 right-1.5 h-6 w-6 grid place-items-center rounded-full bg-ink/80 border border-line text-muted hover:text-ember text-xs">×</button>
+              </div>
+              <div class="text-[11px] text-muted truncate" x-text="(m.brand||'') + (m.label? ' · '+m.label : '')"></div>
+              <div class="flex items-center gap-2">
+                <select @change="linkMediaToPost(m, $event.target.value); $event.target.value=''"
+                  class="flex-1 bg-ink3 border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-ember">
+                  <option value="">Enlazar a publicación…</option>
+                  <option value="__new__">➕ Nueva publicación</option>
+                  <template x-for="p in posts" :key="p.id">
+                    <option :value="p.id" x-text="'↪ '+((p.text||'(sin texto)').slice(0,28))"></option>
+                  </template>
+                </select>
+                <a :href="m.image" :download="(m.brand||'media').replace(/\s+/g,'-').toLowerCase()+'.jpg'" class="btn-ghost rounded-lg px-2.5 py-1.5 text-xs text-muted shrink-0" title="Descargar">↓</a>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ================= PUBLICACIONES ================= -->
+      <section x-show="view==='posts'" class="fade-up space-y-5">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <p class="text-muted text-sm">Tus publicaciones. Envía creatividades o copys aquí, elige redes y publica.</p>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full border"
+              :class="anyConnected() ? 'border-ember/50 text-ember2' : 'border-gold/50 text-gold'"
+              x-text="anyConnected() ? (connectedNets().length+' red(es) conectada(s)') : 'Sin redes conectadas'"></span>
+            <button @click="view='settings'" class="btn-ghost rounded-lg px-2.5 py-1 text-muted">Conectar redes</button>
+          </div>
+        </div>
+
+        <div x-show="posts.length===0" class="card rounded-2xl p-10 text-center text-muted">
+          Aún no hay publicaciones. Ve a <b class="text-cream">Biblioteca</b> o <b class="text-cream">Creatividades</b> y pulsa <b class="text-ember2">Enviar a publicaciones</b>.
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-4">
+          <template x-for="p in posts" :key="p.id">
+            <div class="card rounded-2xl p-4 space-y-3 fade-up">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs px-2 py-0.5 rounded-full border"
+                  :class="p.status==='published' ? 'border-ember/50 text-ember2' : p.status==='scheduled' ? 'border-gold/50 text-gold' : 'border-line text-muted'"
+                  x-text="postStatusLabel(p.status)"></span>
+                <button @click="deletePost(p.id)" class="text-muted hover:text-ember text-xs">eliminar</button>
+              </div>
+
+              <div class="flex gap-3">
+                <div class="shrink-0 w-24 space-y-1">
+                  <template x-if="p.image">
+                    <div class="relative">
+                      <img :src="p.image" class="h-24 w-24 object-cover rounded-lg border border-line bg-ink3">
+                      <button @click="clearPostImage(p)" class="absolute -top-1.5 -right-1.5 h-5 w-5 grid place-items-center rounded-full bg-ink border border-line text-muted hover:text-ember text-xs">×</button>
+                    </div>
+                  </template>
+                  <template x-if="!p.image">
+                    <div class="h-24 w-24 rounded-lg border border-dashed border-line grid place-items-center text-[10px] text-muted text-center px-1">Sin imagen</div>
+                  </template>
+                  <select x-show="media.length" @change="pickPostImageFromMedia(p, $event.target.value); $event.target.value=''"
+                    class="w-24 bg-ink3 border border-line rounded px-1 py-1 text-[10px] text-muted focus:outline-none focus:border-ember">
+                    <option value="">de Media…</option>
+                    <template x-for="m in media" :key="m.id">
+                      <option :value="m.id" x-text="(m.label||m.brand||'imagen').slice(0,16)"></option>
+                    </template>
+                  </select>
+                </div>
+                <textarea x-model="p.text" @change="updatePostText(p)" rows="5" placeholder="Texto de la publicación…"
+                  class="flex-1 bg-ink3 border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-ember resize-none"></textarea>
+              </div>
+
+              <div>
+                <div class="text-[11px] text-muted mb-1.5">Publicar en:</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <template x-for="n in socialNets" :key="n.id">
+                    <button @click="togglePostTarget(p, n.id)"
+                      class="chip rounded-full px-2.5 py-1 text-xs border inline-flex items-center gap-1"
+                      :class="(p.targets||[]).includes(n.id) ? 'border-ember bg-ember/10 text-ember2' : 'border-line text-muted'">
+                      <span x-text="n.label"></span>
+                      <span x-show="connections[n.id]?.connected" class="text-ember2" title="conectada">●</span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <!-- resultado tras publicar -->
+              <template x-if="Object.keys(p.results||{}).length">
+                <div class="text-[11px] space-y-0.5 bg-ink3/60 rounded-lg p-2">
+                  <template x-for="net in Object.keys(p.results)" :key="net">
+                    <div :class="p.results[net].ok ? 'text-ember2' : 'text-red-400'">
+                      <span x-text="netLabel(net)"></span>:
+                      <span x-text="p.results[net].ok ? ('✓ publicado'+(p.results[net].simulated?' (simulado)':'')) : ('✗ '+(p.results[net].error||'error'))"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <input type="date" x-model="p.scheduledAt" @change="updatePostText(p)"
+                  class="bg-ink3 border border-line rounded-lg px-2 py-1.5 text-xs text-muted focus:outline-none focus:border-ember">
+                <button @click="publishPost(p)" :disabled="p._publishing"
+                  class="btn-ember text-ink font-semibold rounded-lg px-4 py-2 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+                  <span x-show="p._publishing" class="h-3.5 w-3.5 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+                  Publicar ahora
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- ================= HISTORIAL ================= -->
+      <section x-show="view==='history'" class="fade-up space-y-5">
+        <template x-if="!activeBrand()"><div class="card rounded-2xl p-10 text-center text-muted">Selecciona una marca para ver su historial.</div></template>
+        <template x-if="activeBrand()">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <p class="text-muted text-sm">Todo lo que has hecho en <b class="text-cream" x-text="activeBrand().name"></b>, en orden cronológico inverso.</p>
+              <button x-show="(activeBrand().history||[]).length" @click="clearHistory()" class="btn-ghost rounded-lg px-3 py-2 text-xs text-muted">Limpiar historial</button>
+            </div>
+            <div x-show="!(activeBrand().history||[]).length" class="card rounded-2xl p-10 text-center text-muted">
+              Sin actividad todavía. Genera estrategias, creatividades o copys y aparecerán aquí.
+            </div>
+            <div x-show="(activeBrand().history||[]).length" class="card rounded-2xl p-5">
+              <div class="relative pl-6">
+                <div class="absolute left-[7px] top-1 bottom-1 w-px bg-line"></div>
+                <template x-for="(ev,i) in (activeBrand().history||[])" :key="ev.ts+'-'+i">
+                  <div class="relative pb-5 last:pb-0 fade-up">
+                    <span class="absolute -left-[22px] top-1 h-3.5 w-3.5 rounded-full border-2 border-ink2"
+                      :class="i===0 ? 'bg-ember' : 'bg-line'"></span>
+                    <div @click="goToHistory(ev)"
+                      class="rounded-lg -mx-2 px-2 py-1 transition"
+                      :class="ev.view ? 'hover:bg-ink3 cursor-pointer group' : ''">
+                      <div class="text-sm text-cream flex items-center gap-1.5">
+                        <span x-text="ev.label"></span>
+                        <svg x-show="ev.view" class="opacity-0 group-hover:opacity-100 text-ember2 transition" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                      </div>
+                      <div class="text-[11px] text-muted flex items-center gap-1.5">
+                        <span x-text="fmtTime(ev.ts)"></span>
+                        <span x-show="ev.view" class="text-ember2/70" x-text="'· '+((nav.find(n=>n.id===ev.view)||{}).label||'')"></span>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ================= AJUSTES ================= -->
+      <section x-show="view==='settings'" class="fade-up space-y-5 max-w-xl">
+        <!-- Conexiones a redes sociales -->
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Conexiones · Redes sociales</div>
+          <p class="text-sm text-muted">Conecta tus cuentas para publicar desde Publicaciones. <b class="text-gold">Modo simulado</b>: la conexión y el publicar funcionan de extremo a extremo, pero todavía no postea de verdad hasta configurar las credenciales de desarrollador de cada red.</p>
+          <div class="space-y-2">
+            <template x-for="n in socialNets" :key="n.id">
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-line bg-ink3/40 px-3 py-2.5">
+                <div class="min-w-0">
+                  <div class="text-sm font-medium" x-text="n.label"></div>
+                  <div class="text-[11px]" :class="connections[n.id]?.connected ? 'text-ember2' : 'text-muted'"
+                    x-text="connections[n.id]?.connected ? ('Conectada · '+(connections[n.id].account||'')+' ('+(connections[n.id].mode||'simulado')+')') : 'No conectada'"></div>
+                </div>
+                <button @click="toggleConnection(n.id)"
+                  class="rounded-lg px-3 py-1.5 text-xs font-semibold shrink-0"
+                  :class="connections[n.id]?.connected ? 'btn-ghost text-muted' : 'btn-ember text-ink'"
+                  x-text="connections[n.id]?.connected ? 'Desconectar' : 'Conectar'"></button>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Datos</div>
+          <p class="text-sm text-muted">Tus marcas, biblioteca y ajustes se guardan en una base de datos <b class="text-cream">SQLite</b> en el servidor (<code class="text-ember2">data/brandforge.db</code>). Se guarda solo en cada cambio — no tienes que hacer nada.</p>
+          <div class="flex items-center gap-2 text-xs flex-wrap">
+            <span class="px-2.5 py-1 rounded-full border"
+              :class="storageOk ? 'border-ember/50 text-ember2' : 'border-gold/50 text-gold'"
+              x-text="storageOk ? 'Conectado a la base de datos ✓' : 'Sin conexión con el servidor'"></span>
+          </div>
+
+          <div class="pt-1 space-y-1.5">
+            <div class="text-xs text-muted">Respaldo manual (opcional):</div>
+            <div class="flex flex-wrap gap-2">
+              <button @click="exportJSON()" class="btn-ghost rounded-lg px-3 py-2 text-sm text-muted">Exportar JSON</button>
+              <label class="btn-ghost rounded-lg px-3 py-2 text-sm text-muted cursor-pointer">
+                Importar JSON
+                <input type="file" accept="application/json,.json" class="hidden" @change="importJSON($event)">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Motor de texto IA</div>
+          <p class="text-sm text-muted">Estrategia, copys, hashtags y análisis del logo. Las claves se gestionan en el servidor (archivo <code class="text-ember2">.env</code>), no en el navegador.</p>
+          <div>
+            <label class="text-xs text-muted">Proveedor</label>
+            <select x-model="textProvider" @change="onProviderChange()" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI (GPT-4o mini)</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full border"
+              :class="aiKeys[textProvider] ? 'border-ember/50 text-ember2' : 'border-gold/50 text-gold'"
+              x-text="aiKeys[textProvider] ? 'Clave configurada en el servidor ✓' : 'Falta la clave en el .env del servidor'"></span>
+          </div>
+          <div x-show="textProvider==='gemini'">
+            <label class="text-xs text-muted">Modelo</label>
+            <select x-model="textModel" @change="settingsSaved=false" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gemini-2.5-flash">gemini-2.5-flash · GRATIS (free tier)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro · PAGO (mejor calidad)</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash · PAGO (más nuevo)</option>
+            </select>
+          </div>
+          <div x-show="textProvider==='openai'">
+            <label class="text-xs text-muted">Modelo</label>
+            <select x-model="textModel" @change="settingsSaved=false" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gpt-4o-mini">gpt-4o-mini · PAGO (barato)</option>
+              <option value="gpt-4o">gpt-4o · PAGO (mejor calidad)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button @click="saveSettings()" class="btn-ember text-ink font-semibold rounded-xl px-4 py-2.5 text-sm">Guardar ajustes</button>
+            <button @click="testEngine()" :disabled="loading.test" class="btn-ghost rounded-lg px-3 py-2.5 text-xs text-muted inline-flex items-center gap-2">
+              <span x-show="loading.test" class="h-3.5 w-3.5 border-2 border-muted/40 border-t-muted rounded-full spin"></span>
+              Probar conexión
+            </button>
+            <span x-show="settingsSaved" x-transition class="inline-flex items-center gap-1.5 text-sm text-ember2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+              Guardado correctamente
+            </span>
+          </div>
+          <p class="text-[11px] text-muted">Las claves viven solo en el servidor (<code class="text-ember2">.env</code>) y nunca llegan al navegador. Para cambiarlas, edita el <code class="text-ember2">.env</code> y reinicia el servidor.</p>
+        </div>
+
+        <div class="card rounded-2xl p-5 space-y-3">
+          <div class="font-display font-semibold">Motor de imágenes</div>
+          <p class="text-sm text-muted">Genera el fondo de tus creatividades. Elige proveedor; la clave se toma del servidor (<code class="text-ember2">.env</code>).</p>
+          <div>
+            <label class="text-xs text-muted">Proveedor</label>
+            <select x-model="imageProvider" @change="onImageProviderChange()" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="none">Solo prompt (gratis · pégalo en Midjourney/DALL·E)</option>
+              <option value="openai">OpenAI · gpt-image-1 (pago)</option>
+              <option value="gemini">Google Gemini · imagen (pago)</option>
+            </select>
+          </div>
+          <div x-show="imageProvider==='gemini'">
+            <label class="text-xs text-muted">Modelo de imagen</label>
+            <select x-model="imageModel" @change="settingsSaved=false" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+              <option value="gemini-2.5-flash-image">gemini-2.5-flash-image (Nano Banana)</option>
+              <option value="gemini-3.1-flash-image">gemini-3.1-flash-image (Nano Banana 2)</option>
+              <option value="gemini-3-pro-image">gemini-3-pro-image (Nano Banana Pro)</option>
+            </select>
+          </div>
+          <div x-show="imageProvider!=='none'" class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-full border"
+              :class="aiKeys[imageProvider] ? 'border-ember/50 text-ember2' : 'border-gold/50 text-gold'"
+              x-text="aiKeys[imageProvider] ? 'Clave configurada en el servidor ✓' : 'Falta la clave en el .env del servidor'"></span>
+          </div>
+          <p class="text-[11px] text-muted" x-show="imageProvider==='openai'">gpt-image-1 puede requerir verificar tu organización en OpenAI.</p>
+          <p class="text-[11px] text-muted">Midjourney no tiene API oficial: para Midjourney copia el prompt en su Discord.</p>
+        </div>
+
+        <div class="card rounded-2xl p-4 text-xs text-muted">
+          <b class="text-cream">Servidor local.</b> Esta app corre sobre un pequeño servidor Node con base de datos SQLite. Arráncalo con <code class="text-ember2">npm start</code> y ábrela en <code class="text-ember2">http://localhost:3000</code>. Las claves de IA se ponen en el archivo <code class="text-ember2">.env</code>.
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ============ MODAL NUEVA MARCA ============ -->
+  <div x-show="newBrandModal" x-transition.opacity class="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
+    <div class="card rounded-2xl w-full max-w-md p-6 space-y-4 bg-ink2 max-h-[90vh] overflow-y-auto" @click.outside="newBrandModal=false">
+      <div class="font-display font-semibold text-lg">Nueva marca</div>
+      <div>
+        <label class="text-xs text-muted">Nombre</label>
+        <input x-model="draft.name" class="mt-1 w-full bg-ink3 border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-ember">
+      </div>
+      <div>
+        <label class="text-xs text-muted block mb-1.5">Tipo</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button @click="draft.type='existing'; logoOptions=[]" class="chip rounded-lg px-3 py-2 text-sm border"
+            :class="draft.type==='existing'?'border-ember bg-ember/10 text-ember2':'border-line text-cream/80'">Existente</button>
+          <button @click="draft.type='new'" class="chip rounded-lg px-3 py-2 text-sm border"
+            :class="draft.type==='new'?'border-ember bg-ember/10 text-ember2':'border-line text-cream/80'">Nueva</button>
+        </div>
+      </div>
+
+      <!-- EXISTENTE: subir logo propio -->
+      <div x-show="draft.type==='existing'">
+        <label class="text-xs text-muted">Logo (PNG/JPG)</label>
+        <input type="file" accept="image/*" @change="onLogo($event)"
+          class="mt-1 w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-ink3 file:text-cream file:cursor-pointer">
+        <img :src="draft.logo" x-show="draft.logo" class="mt-2 h-20 object-contain rounded-lg bg-ink3 border border-line p-2">
+      </div>
+
+      <!-- NUEVA: referencia + generar 4 logos con IA -->
+      <div x-show="draft.type==='new'" class="space-y-3">
+        <div>
+          <label class="text-xs text-muted">Imagen de referencia (un logo, foto o inspiración)</label>
+          <input type="file" accept="image/*" @change="onRefImage($event)"
+            class="mt-1 w-full text-sm text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-ink3 file:text-cream file:cursor-pointer">
+          <img :src="draft.refImage" x-show="draft.refImage" class="mt-2 h-20 object-contain rounded-lg bg-ink3 border border-line p-2">
+        </div>
+        <button @click="genLogos()" :disabled="genLogoLoading || !draft.refImage"
+          class="btn-ember text-ink font-semibold rounded-lg px-4 py-2 text-sm disabled:opacity-50 inline-flex items-center gap-2">
+          <span x-show="genLogoLoading" class="h-4 w-4 border-2 border-ink/40 border-t-ink rounded-full spin"></span>
+          Generar 4 logos con IA
+        </button>
+        <p class="text-[11px] text-muted" x-show="imageProvider==='none'">Primero elige un motor de imágenes en <b class="text-cream">Ajustes</b>.</p>
+
+        <div x-show="logoOptions.length" class="grid grid-cols-2 gap-2">
+          <template x-for="(o,i) in logoOptions" :key="i">
+            <button @click="chooseLogo(o)" class="relative rounded-xl border overflow-hidden aspect-square bg-ink3"
+              :class="draft.logo && draft.logo===o.url ? 'border-ember ring-2 ring-ember/50' : 'border-line hover:border-ember/50'">
+              <template x-if="o.loading"><div class="absolute inset-0 grid place-items-center"><span class="h-5 w-5 border-2 border-muted/40 border-t-ember rounded-full spin"></span></div></template>
+              <template x-if="!o.loading && o.url"><img :src="o.url" class="w-full h-full object-contain p-2"></template>
+              <template x-if="!o.loading && !o.url"><div class="absolute inset-0 grid place-items-center text-[10px] text-muted px-2 text-center" x-text="o.error||'sin imagen'"></div></template>
+            </button>
+          </template>
+        </div>
+        <p class="text-[11px] text-muted" x-show="logoOptions.length">Pulsa un logo para elegirlo. Si ya pusiste nombre, la marca se guarda al instante.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button @click="newBrandModal=false" class="btn-ghost rounded-lg px-4 py-2 text-sm text-muted">Cancelar</button>
+        <button @click="createBrand()" :disabled="!draft.name" class="btn-ember text-ink font-semibold rounded-lg px-4 py-2 text-sm disabled:opacity-50">Crear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TOAST ============ -->
+  <div x-show="toast" x-transition class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-ink3 border border-ember/40 text-ember2 px-4 py-2 rounded-xl text-sm shadow-xl" x-text="toast"></div>
+
+</div>
+
+<script>
+function app() {
+  return {
+    /* ---------- state ---------- */
+    view: 'brands',
+    nav: [
+      { id:'brands',   label:'Marcas',        icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg>' },
+      { id:'kit',      label:'Brand Kit',     icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/></svg>' },
+      { id:'strategy', label:'Estrategia',    icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6"/></svg>' },
+      { id:'planner',  label:'CalendarioGest', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>' },
+      { id:'calendar', label:'Calendario',    icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>' },
+      { id:'create',   label:'Creatividades', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 14 3-3 5 5"/><circle cx="9" cy="9" r="1.5"/></svg>' },
+      { id:'copy',     label:'Copys & Tags',  icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h12M4 17h8"/></svg>' },
+      { id:'library',  label:'Biblioteca',    icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5v14M8 5v14M14 5l5 14"/></svg>' },
+      { id:'media',    label:'Media',         icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>' },
+      { id:'posts',    label:'Publicaciones', icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>' },
+      { id:'history',  label:'Historial',     icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' },
+      { id:'settings', label:'Ajustes',       icon:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' },
+    ],
+
+    brands: [],
+    activeBrandId: '',
+    library: [],
+    storageOk: true,
+
+    newBrandModal: false,
+    draft: { name:'', type:'new', logo:'', refImage:'' },
+    logoOptions: [], genLogoLoading: false,
+
+    strategyInput:'', strategy:null,
+    creativeInput:'', selectedFormats:[], creatives:[],
+    // composición de creatividad (texto + CTA sobre la imagen)
+    headline:'', subtext:'', cta:'', ctaUrl:'',
+    copyInput:'', copyNetwork:'Instagram', copyResult:null,
+    // Motor de texto IA (estrategia, copys, análisis). Las CLAVES viven en el
+    // servidor (.env); aquí solo se elige proveedor y modelo.
+    textProvider:'gemini',
+    textModel:'gemini-2.5-flash',
+    // Motor de imágenes
+    imageProvider:'none',          // none | openai | gemini
+    imageModel:'gemini-2.5-flash-image',
+    settingsSaved:false,
+    // estado de claves configuradas en el servidor (GET /api/ai/health)
+    aiKeys:{ gemini:false, openai:false, anthropic:false },
+    // sesión / login con Google
+    me:{ authEnabled:false, user:null },
+    needsLogin:false,
+    highlightLib:'', // id de creatividad a resaltar en la biblioteca (desde el historial)
+    // media (galería de creatividades) + publicaciones + conexiones a redes
+    media:[],
+    posts:[],
+    connections:{},
+    socialNets:[
+      { id:'instagram', label:'Instagram' },
+      { id:'facebook',  label:'Facebook' },
+      { id:'linkedin',  label:'LinkedIn' },
+      { id:'x',         label:'X (Twitter)' },
+      { id:'tiktok',    label:'TikTok' },
+    ],
+    // calendario visual
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    loading:{ analyze:false, strategy:false, create:false, copy:false, test:false },
+    toast:'',
+
+    /* ---------- network config (single source of truth) ---------- */
+    networks: [
+      { id:'instagram', label:'Instagram', formats:[
+        { key:'ig_sq',  label:'Feed cuadrado', w:1080, h:1080, ratio:'1:1',  aspect:'square'  },
+        { key:'ig_v',   label:'Feed vertical',  w:1080, h:1350, ratio:'4:5',  aspect:'portrait'},
+        { key:'ig_st',  label:'Story / Reel',   w:1080, h:1920, ratio:'9:16', aspect:'portrait'},
+      ]},
+      { id:'tiktok', label:'TikTok', formats:[
+        { key:'tt_v', label:'Vídeo / portada', w:1080, h:1920, ratio:'9:16', aspect:'portrait'},
+      ]},
+      { id:'facebook', label:'Facebook', formats:[
+        { key:'fb_f', label:'Feed',  w:1200, h:630,  ratio:'1.91:1', aspect:'landscape'},
+        { key:'fb_s', label:'Story', w:1080, h:1920, ratio:'9:16',   aspect:'portrait'},
+      ]},
+      { id:'linkedin', label:'LinkedIn', formats:[
+        { key:'li_i', label:'Post imagen', w:1200, h:627,  ratio:'1.91:1', aspect:'landscape'},
+        { key:'li_s', label:'Cuadrado',    w:1080, h:1080, ratio:'1:1',    aspect:'square'},
+      ]},
+      { id:'x', label:'X (Twitter)', formats:[
+        { key:'x_i', label:'Imagen', w:1600, h:900, ratio:'16:9', aspect:'landscape'},
+      ]},
+      { id:'youtube', label:'YouTube', formats:[
+        { key:'yt_t', label:'Miniatura', w:1280, h:720, ratio:'16:9', aspect:'landscape'},
+      ]},
+      { id:'pinterest', label:'Pinterest', formats:[
+        { key:'pin', label:'Pin', w:1000, h:1500, ratio:'2:3', aspect:'portrait'},
+      ]},
+    ],
+
+    /* ---------- derived ---------- */
+    get formatList() { return this.networks.flatMap(n => n.formats.map(f => ({...f, network:n.label, label:`${n.label} · ${f.label}`}))); },
+    navLabel() { return (this.nav.find(n=>n.id===this.view)||{}).label || ''; },
+    activeBrand() { return this.brands.find(b=>b.id===this.activeBrandId) || null; },
+    textReady() { return !!this.aiKeys[this.textProvider]; },
+    totalPlanned() { return this.brands.reduce((n,b)=>n+((b.plan||[]).length),0); },
+
+    /* ---------- API helpers (servidor local + SQLite) ---------- */
+    async _api(path, opts) {
+      const res = await fetch(path, opts);
+      if (res.status === 401) { this.needsLogin = true; throw new Error('Sesión expirada — vuelve a entrar'); }
+      if (!res.ok) {
+        let msg = 'Error del servidor ('+res.status+')';
+        try { const j = await res.json(); if (j && j.error) msg = j.error; } catch(e){}
+        throw new Error(msg);
+      }
+      return res.status === 204 ? null : res.json();
+    },
+
+    /* ---------- init / persistence ---------- */
+    async init() {
+      // 1) ¿Quién soy? Si el login está activo y no hay sesión, mostrar pantalla de login.
+      try {
+        this.me = await fetch('/api/me').then(r=>r.json());
+      } catch(e) {
+        this.storageOk = false;
+        this.flash('No se pudo conectar con el servidor. ¿Está arrancado? (npm start)');
+        return;
+      }
+      if (this.me.authEnabled && !this.me.user) { this.needsLogin = true; return; }
+
+      // 2) Cargar los datos del usuario.
+      try {
+        const data = await this._api('/api/state');
+        this.brands  = (data.brands||[]).map(b => ({ palette:[], strategies:[], plan:[], posts:[], history:[], brandImages:[], refImages:[], ...b }));
+        this.library = data.library || [];
+        this.media = data.media || [];
+        this.posts = data.posts || [];
+        this.connections = data.connections || {};
+        if (data.settings) this.applySettings(data.settings);
+        this.storageOk = true;
+      } catch(e) {
+        this.storageOk = false;
+        if (!this.needsLogin) this.flash('No se pudo cargar: '+e.message);
+      }
+      if (this.brands.length) this.activeBrandId = this.brands[0].id;
+      this.refreshKeyStatus();
+    },
+    async logout() {
+      try { await fetch('/auth/logout', { method:'POST' }); } catch(e){}
+      location.reload();
+    },
+    // Estado de las claves de IA (configuradas en el .env del servidor)
+    refreshKeyStatus() {
+      fetch('/api/ai/health').then(r=>r.json()).then(k=>{ this.aiKeys = k || this.aiKeys; }).catch(()=>{});
+    },
+    applySettings(s) {
+      if (!s) return;
+      this.textProvider  = s.textProvider  || this.textProvider;
+      this.textModel     = s.textModel     || this.textModel;
+      this.imageProvider = s.imageProvider || this.imageProvider;
+      this.imageModel    = s.imageModel    || this.imageModel;
+    },
+    settingsObj() {
+      return { textProvider:this.textProvider, textModel:this.textModel,
+               imageProvider:this.imageProvider, imageModel:this.imageModel };
+    },
+    // Guarda la marca completa en el servidor (PUT /api/brands/:id).
+    persistBrandObj(b) {
+      if (!b) return Promise.resolve();
+      return this._api('/api/brands/'+encodeURIComponent(b.id), {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(b),
+      }).catch(e => this.flash('No se pudo guardar: '+e.message));
+    },
+    persist() { const b = this.activeBrand(); if (b) this.persistBrandObj(b); },
+    saveSettings() {
+      this._api('/api/settings', {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(this.settingsObj()),
+      }).then(() => {
+        this.settingsSaved = true;
+        this.flash('Ajustes guardados ✓');
+        clearTimeout(this._ss); this._ss = setTimeout(()=>this.settingsSaved=false, 4000);
+      }).catch(e => this.flash('No se pudo guardar: '+e.message));
+    },
+
+    /* ---------- biblioteca (servidor) ---------- */
+    // Sube un item; el servidor guarda la imagen como fichero en data/media y
+    // devuelve el item con su URL (/media/...). Lo insertamos al principio.
+    async saveLibraryItem(item) {
+      const saved = await this._api('/api/library', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(item),
+      });
+      this.library.unshift(saved);
+      return saved;
+    },
+    async removeLibraryItem(i) {
+      const it = this.library[i]; if (!it) return;
+      this.library.splice(i, 1);
+      if (it.id) await this._api('/api/library/'+encodeURIComponent(it.id), { method:'DELETE' }).catch(()=>{});
+      this.flash('Eliminado de la biblioteca');
+    },
+
+    /* ---------- export / import (respaldo manual en JSON) ---------- */
+    snapshot() {
+      return { app:'CreatifAI', version:2, savedAt:new Date().toISOString(),
+        brands:this.brands, library:this.library, settings:this.settingsObj() };
+    },
+    async restore(data) {
+      if (!data || typeof data!=='object') throw new Error('formato no válido');
+      this.brands  = (data.brands||[]).map(b => ({ palette:[], strategies:[], plan:[], posts:[], history:[], brandImages:[], refImages:[], ...b }));
+      this.applySettings(data.settings);
+      this.activeBrandId = this.brands[0]?.id || '';
+      // empujar todo al servidor
+      for (const b of this.brands) await this.persistBrandObj(b);
+      await this._api('/api/settings', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(this.settingsObj()) }).catch(()=>{});
+      // re-subir solo imágenes embebidas (data URLs); las rutas /media ya viven en el servidor
+      for (const it of (data.library||[])) {
+        if (typeof it.image === 'string' && it.image.startsWith('data:')) { try { await this.saveLibraryItem(it); } catch(e){} }
+      }
+      // recargar el estado canónico desde el servidor
+      const fresh = await this._api('/api/state');
+      this.library = fresh.library || [];
+    },
+    exportJSON() {
+      const blob = new Blob([JSON.stringify(this.snapshot(), null, 2)], { type:'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'brandforge-data.json'; a.click();
+      URL.revokeObjectURL(a.href);
+      this.flash('JSON exportado');
+    },
+    importJSON(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => { try { await this.restore(JSON.parse(r.result)); this.flash('Datos importados ✓'); } catch(err){ this.flash('Import falló: '+err.message); } };
+      r.readAsText(file);
+      e.target.value = '';
+    },
+
+    /* ---------- brands ---------- */
+    onLogo(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => this.draft.logo = r.result;
+      r.readAsDataURL(file);
+    },
+    onRefImage(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { this.draft.refImage = r.result; this.logoOptions = []; };
+      r.readAsDataURL(file);
+    },
+    /* ---------- generación de logos con IA (referencia → 4 variantes) ---------- */
+    // El servidor (proxy /api/ai/logos) usa la clave del .env y devuelve los logos.
+    async genLogos() {
+      if (this.imageProvider === 'none') { this.flash('Elige un motor de imágenes en Ajustes'); return; }
+      if (!this.draft.refImage) { this.flash('Sube una imagen de referencia'); return; }
+      this.genLogoLoading = true;
+      this.logoOptions = [0,1,2,3].map(()=>({ url:null, loading:true, error:'' }));
+      try {
+        const { logos } = await this._api('/api/ai/logos', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ refImage:this.draft.refImage, provider:this.imageProvider, model:this.imageModel }),
+        });
+        this.logoOptions = [0,1,2,3].map(i => ({ url:(logos||[])[i]||null, loading:false, error:(logos||[])[i]?'':'sin imagen' }));
+      } catch(e) {
+        this.flash('Error generando logos: '+e.message);
+        this.logoOptions = this.logoOptions.map(o => ({ ...o, loading:false, error:'error' }));
+      }
+      this.genLogoLoading = false;
+    },
+    chooseLogo(o) {
+      if (!o || !o.url) return;
+      this.draft.logo = o.url;
+      if (this.draft.name.trim()) this.createBrand();
+      else this.flash('Escribe un nombre y pulsa Crear');
+    },
+    async createBrand() {
+      const fromAI = this.draft.type==='new' && this.logoOptions.some(o=>o.url===this.draft.logo);
+      const b = {
+        id: 'b'+Date.now(),
+        name: this.draft.name.trim(),
+        type: this.draft.type,
+        logo: this.draft.logo || '',
+        palette: [], tone:'', styleKeywords:'', posts:[],
+        strategies: [], plan: [], history: [],
+        brandImages: [], refImages: [],
+      };
+      this.brands.push(b);
+      this.activeBrandId = b.id;
+      this.newBrandModal = false;
+      this.draft = { name:'', type:'new', logo:'', refImage:'' };
+      this.logoOptions = [];
+      await this.persistBrandObj(b);
+      this.logEvent(`Marca creada (${b.type==='new'?'nueva':'existente'})`, 'kit');
+      if (fromAI) this.logEvent('Logo generado con IA y elegido', 'kit');
+      if (b.logo) await this.extractPalette();
+      this.view = 'kit';
+      this.flash('Marca creada ✓');
+    },
+    /* ---------- historial ---------- */
+    // view: sección del evento.  ref: referencia para reabrir el elemento concreto
+    //   { type:'strategy-data', data }      → re-muestra una estrategia generada
+    //   { type:'strategy-saved', id }       → carga una estrategia guardada
+    //   { type:'creative-inputs', data }    → rellena el formulario de creatividades
+    //   { type:'copy', data }               → restaura el copy generado
+    //   { type:'library', id }              → abre la biblioteca y resalta el elemento
+    logEvent(label, view, ref) {
+      const b = this.activeBrand(); if (!b) return;
+      b.history = b.history || [];
+      b.history.unshift({ ts: Date.now(), label, view: view || '', ref: ref || null });
+      if (b.history.length > 200) b.history.length = 200;
+      this.persistBrandObj(b);
+    },
+    // Click en una entrada del historial → abre la sección y restaura el proceso concreto.
+    goToHistory(ev) {
+      if (!ev || !ev.view) return;
+      this.view = ev.view;
+      this._restoreRef(ev.ref);
+      this.flash('Abriendo: ' + ((this.nav.find(n=>n.id===ev.view)||{}).label || ev.view));
+    },
+    _restoreRef(ref) {
+      if (!ref || !ref.type) return;
+      const b = this.activeBrand();
+      const clone = x => JSON.parse(JSON.stringify(x));
+      if (ref.type === 'strategy-data' && ref.data) {
+        this.strategy = clone(ref.data); this.strategyInput = ref.input || this.strategyInput;
+      } else if (ref.type === 'strategy-saved' && ref.id) {
+        const s = (b?.strategies || []).find(x => x.id === ref.id);
+        if (s) this.loadStrategy(s); else this.flash('Esa estrategia ya no existe');
+      } else if (ref.type === 'creative-inputs' && ref.data) {
+        const d = ref.data;
+        this.creativeInput = d.creativeInput || '';
+        this.selectedFormats = [...(d.selectedFormats || [])];
+        this.headline = d.headline || ''; this.subtext = d.subtext || '';
+        this.cta = d.cta || ''; this.ctaUrl = d.ctaUrl || '';
+        this.creatives = [];
+      } else if (ref.type === 'copy' && ref.data) {
+        this.copyInput = ref.data.copyInput || '';
+        this.copyNetwork = ref.data.copyNetwork || this.copyNetwork;
+        this.copyResult = ref.data.copyResult ? clone(ref.data.copyResult) : null;
+      } else if (ref.type === 'library' && ref.id) {
+        this.highlightLib = ref.id;
+        this.$nextTick(() => {
+          const el = document.getElementById('lib-' + ref.id);
+          if (el) el.scrollIntoView({ behavior:'smooth', block:'center' });
+        });
+        clearTimeout(this._hl); this._hl = setTimeout(() => { this.highlightLib = ''; }, 2600);
+      }
+    },
+    fmtTime(ts) { try { return new Date(ts).toLocaleString('es-ES',{ day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); } catch(e){ return ''; } },
+    clearHistory() { const b=this.activeBrand(); if(!b) return; b.history=[]; this.persistBrandObj(b); this.flash('Historial limpiado'); },
+    deleteBrand(id) {
+      this.brands = this.brands.filter(b=>b.id!==id);
+      if (this.activeBrandId===id) this.activeBrandId = this.brands[0]?.id || '';
+      this._api('/api/brands/'+encodeURIComponent(id), { method:'DELETE' }).catch(()=>{});
+    },
+    onBrandSwitch() { this.strategy=null; this.creatives=[]; this.copyResult=null; },
+
+    /* ---------- palette extraction (real, canvas) ---------- */
+    extractPalette() {
+      const b = this.activeBrand(); if (!b || !b.logo) { this.flash('Sin logo'); return; }
+      return new Promise((resolve)=>{
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const size = 80;
+          const cv = document.createElement('canvas'); cv.width=size; cv.height=size;
+          const ctx = cv.getContext('2d'); ctx.drawImage(img,0,0,size,size);
+          const data = ctx.getImageData(0,0,size,size).data;
+          const buckets = {};
+          for (let i=0;i<data.length;i+=4) {
+            const a = data[i+3]; if (a<128) continue;          // skip transparent
+            let r=data[i], g=data[i+1], bl=data[i+2];
+            if (r>240&&g>240&&bl>240) continue;                 // skip near-white
+            if (r<14&&g<14&&bl<14) continue;                    // skip near-black
+            const key = `${r>>5},${g>>5},${bl>>5}`;             // quantize to 32 levels
+            (buckets[key] = buckets[key] || {n:0,r:0,g:0,b:0});
+            buckets[key].n++; buckets[key].r+=r; buckets[key].g+=g; buckets[key].b+=bl;
+          }
+          const top = Object.values(buckets).sort((x,y)=>y.n-x.n).slice(0,6);
+          const toHex = v => v.toString(16).padStart(2,'0');
+          b.palette = top.map(c=>`#${toHex(Math.round(c.r/c.n))}${toHex(Math.round(c.g/c.n))}${toHex(Math.round(c.b/c.n))}`);
+          this.persistBrandObj(b);
+          this.logEvent('Paleta extraída del logo', 'kit');
+          resolve();
+        };
+        img.onerror = () => { this.flash('No se pudo leer el logo'); resolve(); };
+        img.src = b.logo;
+      });
+    },
+
+    /* ---------- AI core (proxy al servidor) ---------- */
+    // callClaude mantiene su nombre para no tocar las llamadas. Ahora envía el
+    // trabajo al backend (/api/ai/text), que usa la clave del .env y, si json:true,
+    // devuelve ya el objeto parseado. La clave nunca llega al navegador.
+    async callClaude({ system, prompt, json=false, image=null } = {}) {
+      const { result } = await this._api('/api/ai/text', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ system, prompt, json, image, provider:this.textProvider, model:this.textModel }),
+      });
+      return result;
+    },
+    brandContext() {
+      const b = this.activeBrand();
+      return `Marca: ${b.name}. Tipo: ${b.type==='existing'?'existente':'nueva'}. Tono: ${b.tone||'no definido'}. Estilo visual: ${b.styleKeywords||'no definido'}. Paleta: ${(b.palette||[]).join(', ')||'no definida'}.`;
+    },
+    onProviderChange() {
+      this.settingsSaved = false;
+      if (this.textProvider==='openai') this.textModel='gpt-4o-mini';
+      else if (this.textProvider==='gemini') this.textModel='gemini-2.5-flash';
+    },
+    onImageProviderChange() {
+      this.settingsSaved = false;
+      if (this.imageProvider==='gemini' && !this.imageModel.includes('image')) this.imageModel='gemini-2.5-flash-image';
+    },
+    async testEngine() {
+      this.loading.test = true;
+      try {
+        const r = await this.callClaude({ system:'Responde solo con la palabra OK.', prompt:'Di OK' });
+        this.flash('Conexión correcta ✓ ('+(r||'').slice(0,20)+')');
+      } catch(e){ this.flash('Falló: '+e.message); }
+      this.loading.test = false;
+    },
+
+    /* ---------- analyze brand (vision) ---------- */
+    async analyzeBrand() {
+      const b = this.activeBrand(); if (!b.logo) return;
+      this.loading.analyze = true;
+      try {
+        const [meta, b64] = b.logo.split(',');
+        const media = (meta.match(/data:(.*?);/)||[])[1] || 'image/png';
+        const out = await this.callClaude({
+          system: 'Eres director de arte. Analizas un logo y devuelves SOLO JSON, sin texto extra.',
+          prompt: 'Analiza este logo y responde en JSON: {"tone":"<3-5 adjetivos de tono de voz de marca>","styleKeywords":"<5-7 descriptores visuales separados por coma para prompts de imagen>"}',
+          json: true, image: { media, data: b64 },
+        });
+        b.tone = out.tone || b.tone;
+        b.styleKeywords = out.styleKeywords || b.styleKeywords;
+        await this.persistBrandObj(b);
+        this.logEvent('Brand Kit analizado con IA', 'kit');
+        this.flash('Análisis aplicado');
+      } catch(e){ this.flash('Error analizando: '+e.message); }
+      this.loading.analyze = false;
+    },
+
+    /* ---------- strategy ---------- */
+    async genStrategy() {
+      this.loading.strategy = true; this.strategy = null;
+      try {
+        const out = await this.callClaude({
+          system: 'Eres estratega de marketing en redes sociales. Devuelve SOLO JSON válido, sin markdown.',
+          prompt: `${this.brandContext()} Contexto adicional: ${this.strategyInput||'sin contexto'}.
+Devuelve JSON con: {"positioning":"1-2 frases","persona":"1-2 frases","pillars":["3-4 pilares"],"calendar":[{"day":"Lun","network":"Instagram","format":"Feed vertical","idea":"idea breve"} ... 6 entradas variando redes]}`,
+          json: true,
+        });
+        this.strategy = out;
+        this.logEvent('Estrategia generada', 'strategy', { type:'strategy-data', data: out, input: this.strategyInput });
+        this.flash('Estrategia generada');
+      } catch(e){ this.flash('Error: '+e.message); }
+      this.loading.strategy = false;
+    },
+    saveStrategy() {
+      const b = this.activeBrand(); if (!b || !this.strategy) return;
+      b.strategies = b.strategies || [];
+      const name = (this.strategyInput || this.strategy.positioning || 'Estrategia').slice(0,60);
+      const sid = 's'+Date.now();
+      b.strategies.unshift({
+        id: sid,
+        name,
+        date: new Date().toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' }),
+        data: JSON.parse(JSON.stringify(this.strategy)),
+        input: this.strategyInput,
+      });
+      this.persistBrandObj(b);
+      this.logEvent('Estrategia guardada: '+name, 'strategy', { type:'strategy-saved', id: sid });
+      this.flash('Estrategia guardada ✓');
+    },
+    loadStrategy(s) { this.strategy = JSON.parse(JSON.stringify(s.data)); this.strategyInput = s.input || ''; this.flash('Estrategia cargada'); },
+    deleteSavedStrategy(i) { const b=this.activeBrand(); b.strategies.splice(i,1); this.persistBrandObj(b); },
+
+    /* ---------- planner / calendario ---------- */
+    pushCalendarToPlan(cal) {
+      const b = this.activeBrand(); if (!b) return 0;
+      b.plan = b.plan || [];
+      let added = 0;
+      (cal||[]).forEach(r => {
+        b.plan.push({ id:'p'+Date.now()+Math.random().toString(36).slice(2,6), date:'', status:'pendiente',
+          network:r.network||'', format:r.format||'', idea:r.idea||'' });
+        added++;
+      });
+      this.persistBrandObj(b);
+      return added;
+    },
+    addStrategyToPlanner() {
+      if (!this.strategy) return;
+      const n = this.pushCalendarToPlan(this.strategy.calendar);
+      this.logEvent(`${n} ideas añadidas al calendario`, 'planner');
+      this.flash(`${n} ideas añadidas al calendario`);
+      this.view = 'planner';
+    },
+    planFromSaved(s) {
+      const n = this.pushCalendarToPlan(s.data && s.data.calendar);
+      this.logEvent(`${n} ideas añadidas al calendario`, 'planner');
+      this.flash(`${n} ideas añadidas al calendario`);
+      this.view = 'planner';
+    },
+    deletePlanItem(i) { const b=this.activeBrand(); b.plan.splice(i,1); this.persistBrandObj(b); },
+    clearPlan() { const b=this.activeBrand(); b.plan=[]; this.persistBrandObj(b); this.flash('Calendario vaciado'); },
+    /* ---------- calendario visual ---------- */
+    ymd(dt){ const y=dt.getFullYear(), m=String(dt.getMonth()+1).padStart(2,'0'), d=String(dt.getDate()).padStart(2,'0'); return `${y}-${m}-${d}`; },
+    monthLabel(){ const s=new Date(this.calYear,this.calMonth,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}); return s.charAt(0).toUpperCase()+s.slice(1); },
+    prevMonth(){ if(this.calMonth===0){this.calMonth=11;this.calYear--;}else this.calMonth--; },
+    nextMonth(){ if(this.calMonth===11){this.calMonth=0;this.calYear++;}else this.calMonth++; },
+    goToday(){ const t=new Date(); this.calYear=t.getFullYear(); this.calMonth=t.getMonth(); },
+    calCells(){
+      const b=this.activeBrand(); const plan=(b&&b.plan)||[];
+      const y=this.calYear, m=this.calMonth;
+      const startDow=(new Date(y,m,1).getDay()+6)%7; // Lunes=0
+      const days=new Date(y,m+1,0).getDate();
+      const todayStr=this.ymd(new Date());
+      const cells=[];
+      for(let i=0;i<startDow;i++) cells.push(null);
+      for(let d=1;d<=days;d++){
+        const ds=this.ymd(new Date(y,m,d));
+        cells.push({ day:d, dateStr:ds, isToday:ds===todayStr, items:plan.filter(p=>p.date===ds) });
+      }
+      while(cells.length%7!==0) cells.push(null);
+      return cells;
+    },
+    undatedItems(){ const b=this.activeBrand(); return ((b&&b.plan)||[]).filter(p=>!p.date); },
+    exportPlanCSV() {
+      const b = this.activeBrand(); const rows = b.plan||[]; if (!rows.length) return;
+      const esc = v => `"${String(v||'').replace(/"/g,'""')}"`;
+      const csv = ['Fecha,Estado,Red,Formato,Idea',
+        ...rows.map(r=>[r.date,r.status,r.network,r.format,r.idea].map(esc).join(','))].join('\n');
+      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `calendario-${b.name.replace(/\s+/g,'-').toLowerCase()}.csv`;
+      a.click(); URL.revokeObjectURL(a.href);
+      this.flash('CSV exportado');
+    },
+    sendIdeaToCopy(p) {
+      this.copyInput = p.idea;
+      const net = this.networks.find(n => n.label === p.network);
+      if (net) this.copyNetwork = net.label;
+      this.view = 'copy';
+      this.flash('Idea cargada en Copys');
+    },
+    sendIdeaToCreative(p) {
+      this.creativeInput = p.idea;
+      const f = this.formatList.find(x => x.network === p.network);
+      this.selectedFormats = f ? [f.key] : [];
+      this.view = 'create';
+      this.flash('Idea cargada en Creatividades');
+    },
+
+    /* ---------- creatives (prompts + optional image) ---------- */
+    toggleFormat(k) {
+      const i = this.selectedFormats.indexOf(k);
+      i===-1 ? this.selectedFormats.push(k) : this.selectedFormats.splice(i,1);
+    },
+
+    /* ---------- imágenes de marca + referencias (se guardan en la marca) ---------- */
+    // Hasta 3 imágenes de marca (logo / texto de marca / fondo) que la IA usará al generar.
+    async addBrandImages(e) {
+      const b = this.activeBrand(); if (!b) return;
+      b.brandImages = b.brandImages || [];
+      for (const file of Array.from(e.target.files||[])) {
+        if (b.brandImages.length >= 3) { this.flash('Máximo 3 imágenes de marca'); break; }
+        try {
+          const dataUrl = await this._readFile(file);
+          const small = await this.shrinkDataUrl(dataUrl, 768, 0.92, 'image/png'); // PNG conserva transparencia del logo
+          b.brandImages.push({ role: this._guessRole(b.brandImages.length), image: small });
+        } catch(err){ this.flash('No se pudo cargar la imagen'); }
+      }
+      e.target.value = '';
+      this.persistBrandObj(b);
+    },
+    _guessRole(idx) { return ['logo','text','background'][idx] || 'logo'; },
+    setBrandRole(i, role) { const b=this.activeBrand(); if(!b) return; b.brandImages[i].role = role; this.persistBrandObj(b); },
+    removeBrandImage(i) { const b=this.activeBrand(); if(!b) return; b.brandImages.splice(i,1); this.persistBrandObj(b); },
+    // Referencias de diseño (capturas / creatividades de otros). Solo inspiración de estilo.
+    async addRefImages(e) {
+      const b = this.activeBrand(); if (!b) return;
+      b.refImages = b.refImages || [];
+      for (const file of Array.from(e.target.files||[])) {
+        if (b.refImages.length >= 3) { this.flash('Máximo 3 referencias'); break; }
+        try {
+          const dataUrl = await this._readFile(file);
+          const small = await this.shrinkDataUrl(dataUrl, 1024, 0.85, 'image/jpeg');
+          b.refImages.push(small);
+        } catch(err){ this.flash('No se pudo cargar la referencia'); }
+      }
+      e.target.value = '';
+      this.persistBrandObj(b);
+    },
+    removeRefImage(i) { const b=this.activeBrand(); if(!b) return; b.refImages.splice(i,1); this.persistBrandObj(b); },
+    roleLabel(role) { return { logo:'Logo', text:'Texto de marca', background:'Fondo' }[role] || 'Logo'; },
+    _readFile(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('lectura'));
+        r.readAsDataURL(file);
+      });
+    },
+    async genCreatives() {
+      this.loading.create = true; this.creatives = [];
+      const ab = this.activeBrand();
+      // Si hay imágenes de marca/referencias pero el motor está en "Solo prompt",
+      // activar el motor de imágenes disponible (esas imágenes solo las usa la IA).
+      if (this.imageProvider === 'none' && ((ab?.brandImages?.length) || (ab?.refImages?.length))) {
+        if (this.aiKeys.gemini) this.imageProvider = 'gemini';
+        else if (this.aiKeys.openai) this.imageProvider = 'openai';
+        if (this.imageProvider !== 'none') {
+          if (!this.imageModel || !this.imageModel.includes('image')) this.imageModel = 'gemini-2.5-flash-image';
+          this._api('/api/settings', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(this.settingsObj()) }).catch(()=>{});
+          this.flash('Motor de imágenes activado: '+this.imageProvider);
+        }
+      }
+      const chosen = this.formatList.filter(f=>this.selectedFormats.includes(f.key));
+      const hasText = !!(this.headline || this.subtext || this.cta || this.ctaUrl);
+      let map = {}, aiFailed = false;
+      try {
+        const out = await this.callClaude({
+          system: 'Eres ingeniero de prompts de imagen de élite. Devuelves SOLO JSON.',
+          prompt: `${this.brandContext()} Concepto del fondo: ${this.creativeInput||'fondo de marca atractivo'}.
+Crea un prompt de imagen ULTRA optimizado EN INGLÉS para cada formato, integrando la paleta y el estilo de la marca, composición e iluminación profesional. ${hasText ? 'IMPORTANTE: deja ZONAS LIMPIAS con espacio negativo (parte inferior o un lateral) para superponer texto después; fondo no recargado.' : ''} NO escribas texto/letras dentro de la imagen y NO añadas flags de aspecto.
+Formatos: ${chosen.map(f=>`${f.key} (${f.ratio})`).join(', ')}.
+Devuelve JSON: {"items":[{"key":"<key>","prompt":"<english prompt>"}]}`,
+          json: true,
+        });
+        (out.items||[]).forEach(it=>map[it.key]=it.prompt);
+      } catch(e) {
+        aiFailed = true;
+        console.warn('Prompt IA falló, usando local:', e.message);
+      }
+      const b = this.activeBrand();
+      this.creatives = chosen.map(f => {
+        const base = map[f.key] || `${this.creativeInput||'brand visual'}, ${b.styleKeywords||'modern clean brand visual'}, brand palette ${(b.palette||[]).join(' ')||'cohesive colors'}, professional composition, cinematic lighting, high detail${hasText?', clean negative space for text':''}, no text`;
+        return {
+          formatLabel: f.label, size:`${f.w}×${f.h}px`, w:f.w, h:f.h, ratio:f.ratio, aspect:f.aspect,
+          brand: b.name,
+          prompt: `${base} --ar ${f.ratio}`,
+          image:null, imgError:'', rendering:false,
+          text: { headline:this.headline, subtext:this.subtext, cta:this.cta, url:this.ctaUrl },
+        };
+      });
+      this.loading.create = false;
+      if (aiFailed) this.flash('Prompt local (IA texto no disponible)'); else this.flash('Prompts listos');
+      this.logEvent(`Creatividad generada (${chosen.length} formato/s)`, 'create', { type:'creative-inputs', data:{ creativeInput:this.creativeInput, selectedFormats:[...this.selectedFormats], headline:this.headline, subtext:this.subtext, cta:this.cta, ctaUrl:this.ctaUrl } });
+      // componer cada creatividad (fondo IA si hay proveedor + texto/CTA)
+      try { await document.fonts.ready; } catch(e){}
+      for (const c of this.creatives) this.buildCreativeImage(c);
+    },
+
+    async buildCreativeImage(c) {
+      const b = this.activeBrand();
+      const hasText = !!(c.text.headline || c.text.subtext || c.text.cta || c.text.url);
+      if (this.imageProvider === 'none' && !hasText) return; // solo prompt
+      c.rendering = true; c.imgError = '';
+      let bg = null;
+      if (this.imageProvider !== 'none') {
+        try {
+          // Reunir imágenes de marca + referencias y describir su rol para la IA.
+          const brandImgs = (b.brandImages||[]);
+          const refs = (b.refImages||[]);
+          const images = [], notes = [];
+          brandImgs.forEach(bi => {
+            images.push(this._dataUrlPart(bi.image));
+            const lbl = {
+              logo:'the brand LOGO — place it cleanly and keep it legible',
+              text:'the brand WORDMARK / brand text — render it crisp, do not distort',
+              background:'the BACKGROUND base image — build the composition on top of it',
+            }[bi.role] || 'a brand asset to include';
+            notes.push(`Image ${images.length} is ${lbl}.`);
+          });
+          refs.forEach(r => {
+            images.push(this._dataUrlPart(r));
+            notes.push(`Image ${images.length} is a STYLE REFERENCE — match its look, layout and mood, but do NOT copy its text or logos.`);
+          });
+          let prompt = c.prompt;
+          if (images.length) {
+            prompt = `${c.prompt}\n\nINPUT IMAGES: ${notes.join(' ')} Produce a polished ${c.ratio} social-media creative that tastefully integrates the provided brand logo/wordmark and respects the brand colors${refs.length?', following the visual style of the reference image(s)':''}.${hasText?' Leave clean negative space for the text overlay.':''}`.trim();
+          }
+          bg = await this.genImage(prompt, c.aspect, images);
+        }
+        catch(e){ c.imgError = 'Imagen IA: '+e.message; }
+      }
+      try {
+        c.image = await this.composeCreative(c, bg);
+      } catch(e){ c.imgError = (c.imgError? c.imgError+' · ':'') + 'Composición: '+e.message; }
+      c.rendering = false;
+    },
+
+    // Genera el fondo vía proxy del servidor (/api/ai/image). Devuelve un data URL.
+    // images: [{media,data}] opcional → imágenes de marca + referencias.
+    async genImage(prompt, aspect, images) {
+      const { image } = await this._api('/api/ai/image', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ prompt, aspect, provider:this.imageProvider, model:this.imageModel, images: images||[] }),
+      });
+      if (!image) throw new Error('sin imagen (revisa modelo/clave en el servidor)');
+      return image;
+    },
+
+    // Compositor: fondo (IA o gradiente de marca) + titular + subtítulo + botón CTA + URL
+    composeCreative(c, bgDataUrl) {
+      const b = this.activeBrand();
+      const W = c.w, H = c.h;
+      const palette = (b.palette||[]).filter(Boolean);
+      const accent = this.pickAccent(palette);
+      const draw = (bgImg) => {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        // fondo
+        if (bgImg) {
+          const s = Math.max(W/bgImg.width, H/bgImg.height);
+          const dw = bgImg.width*s, dh = bgImg.height*s;
+          ctx.drawImage(bgImg, (W-dw)/2, (H-dh)/2, dw, dh);
+        } else {
+          const c1 = palette[0] || '#1B1815', c2 = palette[1] || '#13110F';
+          const g = ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,c1); g.addColorStop(1,c2);
+          ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+          const rg = ctx.createRadialGradient(W*0.8,H*0.1,0,W*0.8,H*0.1,W*0.9);
+          rg.addColorStop(0, accent+'55'); rg.addColorStop(1, 'transparent');
+          ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+        }
+        const t = c.text;
+        const hasText = !!(t.headline || t.subtext || t.cta || t.url);
+        // scrim para legibilidad
+        if (hasText) {
+          const sc = ctx.createLinearGradient(0,H*0.35,0,H);
+          sc.addColorStop(0,'rgba(8,7,6,0)'); sc.addColorStop(1,'rgba(8,7,6,0.82)');
+          ctx.fillStyle = sc; ctx.fillRect(0,0,W,H);
+        }
+        // logo arriba-izquierda
+        const pad = Math.round(W*0.07);
+        // textos abajo
+        let y = H - pad;
+        ctx.textBaseline = 'alphabetic';
+        if (t.url) { ctx.font = `500 ${Math.round(W*0.030)}px "Spline Sans", sans-serif`; ctx.fillStyle = 'rgba(244,238,230,0.85)'; ctx.textAlign='left'; ctx.fillText(t.url, pad, y); y -= Math.round(W*0.030)+pad*0.5; }
+        if (t.cta) {
+          const fs = Math.round(W*0.034); ctx.font = `600 ${fs}px "Spline Sans", sans-serif`;
+          const tw = ctx.measureText(t.cta).width; const px = Math.round(fs*0.9), ph = Math.round(fs*0.75);
+          const bw = tw + px*2, bh = fs + ph*2; const bx = pad, by = y - bh;
+          this.roundRect(ctx, bx, by, bw, bh, bh/2); ctx.fillStyle = accent; ctx.fill();
+          ctx.fillStyle = this.contrastColor(accent); ctx.textBaseline='middle'; ctx.fillText(t.cta, bx+px, by+bh/2); ctx.textBaseline='alphabetic';
+          y = by - pad*0.6;
+        }
+        if (t.subtext) {
+          const fs = Math.round(W*0.038); ctx.font = `400 ${fs}px "Spline Sans", sans-serif`; ctx.fillStyle = 'rgba(244,238,230,0.88)';
+          const lines = this.wrapText(ctx, t.subtext, W - pad*2); 
+          for (let k=lines.length-1;k>=0;k--){ ctx.fillText(lines[k], pad, y); y -= fs*1.3; }
+          y -= pad*0.3;
+        }
+        if (t.headline) {
+          const fs = Math.round(W*0.072); ctx.font = `700 ${fs}px "Bricolage Grotesque", sans-serif`; ctx.fillStyle = '#F4EEE6';
+          const lines = this.wrapText(ctx, t.headline, W - pad*2);
+          for (let k=lines.length-1;k>=0;k--){ ctx.fillText(lines[k], pad, y); y -= fs*1.12; }
+        }
+        if (b.logo) {
+          // (logo opcional omitido: el fondo IA + colores de marca ya representan la identidad)
+        }
+        return cv.toDataURL('image/png');
+      };
+      return new Promise((resolve, reject) => {
+        if (bgDataUrl) {
+          const img = new Image();
+          img.onload = ()=>{ try { resolve(draw(img)); } catch(e){ reject(e); } };
+          img.onerror = ()=>{ try { resolve(draw(null)); } catch(e){ reject(e); } };
+          img.src = bgDataUrl;
+        } else {
+          try { resolve(draw(null)); } catch(e){ reject(e); }
+        }
+      });
+    },
+    pickAccent(palette) {
+      if (!palette || !palette.length) return '#FF7A45';
+      let best = palette[0], bestS = -1;
+      for (const hex of palette) {
+        const {s, l} = this.hexToHSL(hex);
+        const score = s*(1 - Math.abs(l-0.5));
+        if (score > bestS) { bestS = score; best = hex; }
+      }
+      return best;
+    },
+    hexToHSL(hex){ const m=hex.replace('#',''); const r=parseInt(m.substr(0,2),16)/255,g=parseInt(m.substr(2,2),16)/255,b=parseInt(m.substr(4,2),16)/255; const mx=Math.max(r,g,b),mn=Math.min(r,g,b); let h,s,l=(mx+mn)/2; if(mx===mn){h=s=0;}else{const d=mx-mn; s=l>0.5?d/(2-mx-mn):d/(mx+mn); switch(mx){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;} h/=6;} return {h,s,l}; },
+    contrastColor(hex){ const m=hex.replace('#',''); const r=parseInt(m.substr(0,2),16),g=parseInt(m.substr(2,2),16),b=parseInt(m.substr(4,2),16); const yiq=(r*299+g*587+b*114)/1000; return yiq>140 ? '#13110F' : '#F4EEE6'; },
+    roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); },
+    wrapText(ctx, text, maxW){ const words=String(text).split(/\s+/); const lines=[]; let line=''; for(const w of words){ const test=line?line+' '+w:w; if(ctx.measureText(test).width>maxW && line){ lines.push(line); line=w; } else line=test; } if(line) lines.push(line); return lines; },
+    downloadImage(c) {
+      if (!c.image) return;
+      const a = document.createElement('a');
+      a.href = c.image;
+      a.download = `${(this.activeBrand().name||'creatividad').replace(/\s+/g,'-').toLowerCase()}-${c.w}x${c.h}.png`;
+      a.click();
+      this.flash('PNG descargado');
+    },
+
+    /* ---------- copy + hashtags ---------- */
+    async genCopy() {
+      this.loading.copy = true; this.copyResult = null;
+      try {
+        const out = await this.callClaude({
+          system: 'Eres copywriter senior de redes sociales. Devuelves SOLO JSON válido.',
+          prompt: `${this.brandContext()} Red: ${this.copyNetwork}. Tema: ${this.copyInput||'novedad de la marca'}.
+Escribe un caption nativo para ${this.copyNetwork} (longitud y estilo propios de esa red, con emojis si encajan y una llamada a la acción).
+Devuelve JSON: {"caption":"...","hashtags":{"broad":["#..","#.."],"niche":["#..","#.."],"brand":["#.."]}}`,
+          json: true,
+        });
+        this.copyResult = out;
+        this.logEvent('Copy generado para '+this.copyNetwork, 'copy', { type:'copy', data:{ copyInput:this.copyInput, copyNetwork:this.copyNetwork, copyResult: out } });
+        this.flash('Copy generado');
+      } catch(e){ this.flash('Error: '+e.message); }
+      this.loading.copy = false;
+    },
+    allHashtags() {
+      if (!this.copyResult) return '';
+      const h = this.copyResult.hashtags || {};
+      return [...(h.broad||[]),...(h.niche||[]),...(h.brand||[])].join(' ');
+    },
+
+    /* ---------- library + utils ---------- */
+    async saveToLibrary(item) {
+      const entry = { id:'l'+Date.now()+Math.random().toString(36).slice(2,6), brand:this.activeBrand()?.name, ...item };
+      try { const saved = await this.saveLibraryItem(entry); this.flash('Guardado en biblioteca'); return saved || entry; }
+      catch(e){ this.flash('No se pudo guardar: '+e.message); return null; }
+    },
+    async saveCreative(c) {
+      let img = c.image || null;
+      if (img) { try { img = await this.shrinkDataUrl(img, 1080, 0.85); } catch(e){} }
+      const saved = await this.saveToLibrary({ type:'creative', formatLabel:c.formatLabel, prompt:c.prompt, image:img });
+      this.logEvent('Creatividad guardada · '+c.formatLabel, 'library', saved ? { type:'library', id: saved.id } : null);
+    },
+
+    /* ---------- media (galería de creatividades) ---------- */
+    // Guardar una creatividad en Media (sube la imagen y crea el registro).
+    async saveCreativeToMedia(c) {
+      let img = c.image || null;
+      if (img && img.startsWith('data:')) { try { img = await this.shrinkDataUrl(img, 1080, 0.85); } catch(e){} }
+      if (!img) { this.flash('Esta creatividad no tiene imagen para guardar'); return; }
+      const b = this.activeBrand();
+      try {
+        const saved = await this._api('/api/media', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ brandId:b?.id||'', brand:b?.name||'', label:c.formatLabel||'', prompt:c.prompt||'', image:img }),
+        });
+        this.media.unshift(saved);
+        this.flash('Guardado en Media ✓');
+        this.logEvent('Creatividad guardada en Media', 'media');
+      } catch(e){ this.flash('No se pudo guardar en Media: '+e.message); }
+    },
+    async deleteMediaItem(id) {
+      this.media = this.media.filter(m=>m.id!==id);
+      await this._api('/api/media/'+encodeURIComponent(id), { method:'DELETE' }).catch(()=>{});
+      this.flash('Eliminado de Media');
+    },
+    // Enlazar una imagen de Media a una publicación (existente o nueva).
+    async linkMediaToPost(item, postId) {
+      if (!postId) return;
+      if (postId === '__new__') {
+        const post = await this.createPost({ text:'', image: item.image, libraryId: item.id });
+        if (post) { this.flash('Nueva publicación creada con esta imagen ✓'); this.view='posts'; }
+        return;
+      }
+      const p = this.posts.find(x=>x.id===postId);
+      if (!p) { this.flash('Publicación no encontrada'); return; }
+      p.image = item.image;
+      await this._savePost(p);
+      this.flash('Imagen enlazada a la publicación ✓');
+      this.view = 'posts';
+    },
+
+    /* ---------- publicaciones ---------- */
+    netLabel(id) { return (this.socialNets.find(n=>n.id===id)||{}).label || id; },
+    postStatusLabel(s) { return { draft:'Borrador', scheduled:'Programado', published:'Publicado' }[s] || s; },
+    connectedNets() { return this.socialNets.filter(n => this.connections[n.id]?.connected); },
+    anyConnected() { return this.socialNets.some(n => this.connections[n.id]?.connected); },
+
+    // Crear una publicación (borrador) a partir de un texto/imagen.
+    async createPost({ text, image, libraryId }) {
+      const b = this.activeBrand();
+      // por defecto, preselecciona las redes ya conectadas
+      const targets = this.connectedNets().map(n => n.id);
+      try {
+        const saved = await this._api('/api/posts', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ brandId:b?.id||'', brand:b?.name||'', text:text||'', image:image||null, libraryId:libraryId||null, targets, status:'draft' }),
+        });
+        this.posts.unshift(saved);
+        return saved;
+      } catch(e){ this.flash('No se pudo crear la publicación: '+e.message); return null; }
+    },
+    // Desde Biblioteca → Enviar a publicaciones
+    async sendLibraryItemToPosts(it) {
+      const text = it.caption ? (it.caption + (it.hashtags? '\n\n'+it.hashtags : '')) : (it.prompt || '');
+      const post = await this.createPost({ text, image: it.image || null, libraryId: it.id });
+      if (post) { this.flash('Enviado a Publicaciones ✓'); this.logEvent('Enviado a publicaciones', 'posts', { type:'post', id: post.id }); }
+    },
+    // Desde Creatividades → Añadir a publicaciones (guarda la imagen en biblioteca y crea el post)
+    async addCreativeToPosts(c) {
+      let img = c.image || null;
+      if (img && img.startsWith('data:')) { try { img = await this.shrinkDataUrl(img, 1080, 0.85); } catch(e){} }
+      const saved = await this.saveToLibrary({ type:'creative', formatLabel:c.formatLabel, prompt:c.prompt, image:img });
+      const text = [c.text?.headline, c.text?.subtext].filter(Boolean).join('\n');
+      const post = await this.createPost({ text, image: saved?.image || null, libraryId: saved?.id || null });
+      if (post) { this.flash('Añadido a Publicaciones ✓'); this.logEvent('Creatividad añadida a publicaciones', 'posts', { type:'post', id: post.id }); }
+    },
+    _savePost(p) {
+      return this._api('/api/posts/'+encodeURIComponent(p.id), {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(p),
+      }).catch(e => this.flash('No se pudo guardar: '+e.message));
+    },
+    togglePostTarget(p, netId) {
+      p.targets = p.targets || [];
+      const i = p.targets.indexOf(netId);
+      i===-1 ? p.targets.push(netId) : p.targets.splice(i,1);
+      this._savePost(p);
+    },
+    updatePostText(p) { this._savePost(p); },
+    pickPostImageFromMedia(p, mediaId) {
+      if (!mediaId) return;
+      const m = this.media.find(x=>x.id===mediaId);
+      if (m) { p.image = m.image; this._savePost(p); this.flash('Imagen actualizada'); }
+    },
+    clearPostImage(p) { p.image = null; this._savePost(p); },
+    async deletePost(id) {
+      this.posts = this.posts.filter(p=>p.id!==id);
+      await this._api('/api/posts/'+encodeURIComponent(id), { method:'DELETE' }).catch(()=>{});
+      this.flash('Publicación eliminada');
+    },
+    async publishPost(p) {
+      if (!p.targets || !p.targets.length) { this.flash('Elige al menos una red'); return; }
+      const notConnected = p.targets.filter(t => !this.connections[t]?.connected);
+      if (notConnected.length) { this.flash('Conecta primero: '+notConnected.map(t=>this.netLabel(t)).join(', ')+' (en Ajustes)'); return; }
+      p._publishing = true;
+      try {
+        const updated = await this._api('/api/posts/'+encodeURIComponent(p.id)+'/publish', { method:'POST' });
+        const i = this.posts.findIndex(x=>x.id===p.id);
+        if (i!==-1) this.posts.splice(i,1,updated);
+        const sim = Object.values(updated.results||{}).some(r=>r.simulated);
+        this.flash(updated.status==='published' ? ('Publicado'+(sim?' (simulado)':'')+' ✓') : 'No se pudo publicar');
+        this.logEvent('Publicación '+(updated.status==='published'?'publicada':'intentada'), 'posts', { type:'post', id:p.id });
+      } catch(e){ this.flash('Error al publicar: '+e.message); }
+      finally { const i=this.posts.findIndex(x=>x.id===p.id); if(i!==-1 && this.posts[i]) delete this.posts[i]._publishing; p._publishing=false; }
+    },
+
+    /* ---------- conexiones a redes ---------- */
+    async toggleConnection(netId) {
+      const isConn = !!this.connections[netId]?.connected;
+      try {
+        const result = await this._api('/api/connections/'+encodeURIComponent(netId), {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ connected: !isConn }),
+        });
+        this.connections = result;
+        this.flash(isConn ? (this.netLabel(netId)+' desconectada') : (this.netLabel(netId)+' conectada (simulado)'));
+      } catch(e){ this.flash('No se pudo cambiar la conexión: '+e.message); }
+    },
+    // mime: 'image/jpeg' (por defecto, fotos/fondos) o 'image/png' (logos con transparencia)
+    shrinkDataUrl(dataUrl, maxSide, quality, mime) {
+      mime = mime || 'image/jpeg';
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const cw = Math.round(img.width*scale), ch = Math.round(img.height*scale);
+          const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          try { resolve(cv.toDataURL(mime, quality||0.85)); } catch(e){ reject(e); }
+        };
+        img.onerror = () => reject(new Error('no se pudo procesar la imagen'));
+        img.src = dataUrl;
+      });
+    },
+    _dataUrlPart(dataUrl) {
+      const [meta, data] = (dataUrl||'').split(',');
+      const media = (meta.match(/data:(.*?);/)||[])[1] || 'image/png';
+      return { media, data };
+    },
+    downloadLibraryImage(it) {
+      if (!it.image) return;
+      const a = document.createElement('a');
+      a.href = it.image;
+      a.download = `${(it.brand||'creatividad').replace(/\s+/g,'-').toLowerCase()}.jpg`;
+      a.click();
+      this.flash('PNG descargado');
+    },
+    copy(text) {
+      navigator.clipboard?.writeText(text).then(()=>this.flash('Copiado')).catch(()=>{
+        const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); this.flash('Copiado'); }catch(_){}
+        document.body.removeChild(ta);
+      });
+    },
+    flash(msg) { this.toast = msg; clearTimeout(this._t); this._t = setTimeout(()=>this.toast='', 1800); },
+  };
+}
+</script>
+</body>
+</html>

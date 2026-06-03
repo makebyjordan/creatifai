@@ -1,0 +1,20 @@
+{
+  "name": "brandforge-ai-studio",
+  "version": "1.0.0",
+  "description": "BrandForge AI Studio — branding y gestión de contenido para redes sociales asistido por IA. Backend local con SQLite y proxy de IA.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node --env-file=.env server/index.js",
+    "dev": "node --env-file=.env --watch server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-session": "^1.19.0",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0"
+  }
+}

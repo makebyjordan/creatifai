@@ -1,0 +1,11 @@
+<!-- CreatifAI media assets: put this pack inside /media/ -->
+<link rel="icon" href="/media/favicon/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/media/favicon/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/media/favicon/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/media/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/media/site.webmanifest">
+
+<meta property="og:title" content="CreatifAI">
+<meta property="og:image" content="/media/social/creatifai-og-image-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/media/social/creatifai-og-image-1200x630.png">
