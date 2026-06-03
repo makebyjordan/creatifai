@@ -12,7 +12,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-export const DATA_DIR = join(__dirname, '..', 'data');
+// En Vercel (serverless) el disco del proyecto es de solo lectura; solo /tmp es
+// escribible (y efímero). Local/VPS usan la carpeta data/ del proyecto.
+export const DATA_DIR = process.env.VERCEL ? '/tmp/creatifai-data' : join(__dirname, '..', 'data');
 export const MEDIA_DIR = join(DATA_DIR, 'media');
 const DB_PATH = join(DATA_DIR, 'brandforge.db');
 

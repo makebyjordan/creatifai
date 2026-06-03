@@ -7,9 +7,9 @@
 // Arranque:  npm install  &&  npm start   →   http://localhost:3000
 // ─────────────────────────────────────────────────────────────────────────────
 import express from 'express';
-import session from 'express-session';
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import jwt from 'jsonwebtoken';
 import { writeFile, unlink } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,25 +36,35 @@ const PORT = process.env.PORT || 3000;
 const AUTH_ENABLED = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 const LOCAL_USER_ID = 1;
 
+const JWT_SECRET = process.env.SESSION_SECRET || 'dev-secret-cambiar';
+const COOKIE = 'cai_session';
+
 const app = express();
+app.set('trust proxy', 1); // detrás del proxy HTTPS de Vercel/Nginx
 // Imágenes de biblioteca pueden ser grandes (data URLs ~1MB): subimos el límite.
 app.use(express.json({ limit: '25mb' }));
 
-// ── Autenticación (Google OAuth) ─────────────────────────────────────────────
+// ── Autenticación (Google OAuth → cookie JWT) ────────────────────────────────
+// Stateless: la identidad va firmada en una cookie httpOnly, así funciona también
+// en serverless (Vercel), donde no hay memoria compartida entre peticiones.
+function readUser(req) {
+  const raw = req.headers.cookie || '';
+  const m = raw.match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]+)'));
+  if (!m) return null;
+  try { return jwt.verify(decodeURIComponent(m[1]), JWT_SECRET); } catch { return null; }
+}
+function setSessionCookie(res, user) {
+  const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: '30d' });
+  const secure = process.env.VERCEL || process.env.NODE_ENV === 'production';
+  res.setHeader('Set-Cookie',
+    `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}${secure ? '; Secure' : ''}`);
+}
+function clearSessionCookie(res) {
+  res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
+}
+
 if (AUTH_ENABLED) {
-  app.set('trust proxy', 1);
-  app.use(session({
-    secret: process.env.SESSION_SECRET || 'dev-secret-cambiar',
-    resave: false,
-    saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax', maxAge: 1000 * 60 * 60 * 24 * 30 }, // 30 días
-  }));
   app.use(passport.initialize());
-  app.use(passport.session());
-
-  passport.serializeUser((user, done) => done(null, user.id));
-  passport.deserializeUser((id, done) => done(null, getUserById(id) || false));
-
   passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
@@ -64,30 +74,30 @@ if (AUTH_ENABLED) {
     catch (e) { done(e); }
   }));
 
-  app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+  app.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'], session: false }));
   app.get('/auth/google/callback',
-    passport.authenticate('google', { failureRedirect: '/?login=failed' }),
-    (req, res) => res.redirect('/'));
-  app.post('/auth/logout', (req, res) => {
-    req.logout(() => req.session.destroy(() => res.json({ ok: true })));
-  });
+    passport.authenticate('google', { session: false, failureRedirect: '/?login=failed' }),
+    (req, res) => { setSessionCookie(res, req.user); res.redirect('/'); });
+  app.post('/auth/logout', (req, res) => { clearSessionCookie(res); res.json({ ok: true }); });
 }
 
 // ── Identidad del usuario ────────────────────────────────────────────────────
-// Con login activo: el usuario de la sesión. Sin login: usuario local fijo.
 function getCurrentUser(req) {
-  return AUTH_ENABLED ? (req.user ? req.user.id : null) : LOCAL_USER_ID;
+  if (!AUTH_ENABLED) return LOCAL_USER_ID;
+  const u = readUser(req);
+  return u ? u.id : null;
 }
 
 // Quién soy (lo usa el frontend para decidir si mostrar la pantalla de login).
 app.get('/api/me', (req, res) => {
   if (!AUTH_ENABLED) return res.json({ authEnabled: false, user: getUserById(LOCAL_USER_ID) });
-  res.json({ authEnabled: true, user: req.user || null });
+  const u = readUser(req);
+  res.json({ authEnabled: true, user: u ? { name: u.name, email: u.email } : null });
 });
 
 // Protege el resto de /api/* cuando el login está activo.
 app.use('/api', (req, res, next) => {
-  if (!AUTH_ENABLED || req.user) return next();
+  if (!AUTH_ENABLED || readUser(req)) return next();
   res.status(401).json({ error: 'No autenticado' });
 });
 
@@ -262,13 +272,19 @@ app.post('/api/connections/:network', wrap(async (req, res) => {
 app.use('/media', express.static(MEDIA_DIR));
 app.use(express.static(PUBLIC_DIR));
 
-app.listen(PORT, () => {
-  const ks = keyStatus();
-  console.log(`\n  BrandForge AI Studio  →  http://localhost:${PORT}`);
-  console.log(`  Datos:  ${join(DATA_DIR, 'brandforge.db')}`);
-  console.log(`  Login Google:  ${AUTH_ENABLED ? 'ACTIVO ✓ (cada usuario ve solo sus marcas)' : 'desactivado (modo local sin login)'}`);
-  console.log(`  Claves IA:  Gemini ${ks.gemini ? '✓' : '✗'}  ·  OpenAI ${ks.openai ? '✓' : '✗'}  ·  Anthropic ${ks.anthropic ? '✓' : '✗'}`);
-  if (!ks.gemini && !ks.openai && !ks.anthropic)
-    console.log('  ⚠  No hay ninguna clave de IA en .env — estrategia/copys/imágenes no funcionarán hasta añadir una.\n');
-  else console.log('');
-});
+// En local/VPS arrancamos el servidor. En Vercel (serverless) NO se hace listen:
+// la app se exporta y la invoca la función de api/index.js.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    const ks = keyStatus();
+    console.log(`\n  CreatifAI Studio  →  http://localhost:${PORT}`);
+    console.log(`  Datos:  ${join(DATA_DIR, 'brandforge.db')}`);
+    console.log(`  Login Google:  ${AUTH_ENABLED ? 'ACTIVO ✓ (cookie JWT)' : 'desactivado (modo local sin login)'}`);
+    console.log(`  Claves IA:  Gemini ${ks.gemini ? '✓' : '✗'}  ·  OpenAI ${ks.openai ? '✓' : '✗'}  ·  Anthropic ${ks.anthropic ? '✓' : '✗'}`);
+    if (!ks.gemini && !ks.openai && !ks.anthropic)
+      console.log('  ⚠  No hay ninguna clave de IA en .env — estrategia/copys/imágenes no funcionarán hasta añadir una.\n');
+    else console.log('');
+  });
+}
+
+export default app;
